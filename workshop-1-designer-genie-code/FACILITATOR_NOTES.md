@@ -219,9 +219,9 @@ Per attendee (they can do it themselves, it only touches their own objects):
    `mode = teardown_all` + the schema name in `confirm` (drops the schema).
 2. Delete the visual data prep: **⋮ → Move to trash** (or `databricks workspace delete "/Workspace/Users/<user>/energy_customer_360.designer.ipynb"`).
 3. Delete or pause any **Schedule** they created (bonus 2): **Schedule → ⋮ → Delete**, or in **Jobs & Pipelines**.
-4. The training notebook `energy_train_consumption_classifier` and the pipeline source folder in their home (named
-   *New Pipeline <date time>*: it keeps that name after the pipeline is renamed) are theirs to keep or delete.
-   `teardown_w1` deletes the pipeline itself.
+4. **+ New → ETL pipeline** creates a *New Pipeline <date>* folder in the home folder (it keeps that name after the
+   pipeline is renamed). `teardown_w1` deletes the pipeline, not that folder, so delete it in the UI
+   (**⋮ → Move to trash**). The training notebook `energy_train_consumption_classifier` is theirs to keep or delete.
 
 Facilitator, after the event:
 
