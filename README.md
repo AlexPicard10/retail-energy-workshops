@@ -24,8 +24,8 @@ content and has no data access. Progress is kept in the browser.
 
 ## Run Workshop 2 without Workshop 1
 
-Run `setup/00_load_raw_data`, then `setup/01_fast_forward_to_w2` (about 5 minutes; it builds every Workshop 1
-output), then `setup/02_validate_contract`. See [`workshop-2-aibi-genie/README.md`](workshop-2-aibi-genie/README.md).
+Run `setup/00_load_raw_data`, then `setup/01_fast_forward_to_w2` (it builds every Workshop 1 output), then
+`setup/02_validate_contract`. See [`workshop-2-aibi-genie/README.md`](workshop-2-aibi-genie/README.md).
 
 ## Clean up
 
