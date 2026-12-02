@@ -1,0 +1,12 @@
+plan_id,name,peak_rate_eur_kwh,off_peak_rate_eur_kwh,standing_charge_eur_month,green_energy_pct,plan_type
+PLAN-01,Tarif Bleu Regulee,0.2516,0.1568,12.44,0,regulated_tariff
+PLAN-02,Offre Verte Essentielle,0.268,0.165,11.0,100,green_offer
+PLAN-03,Offre Fixe 24 Mois,0.245,0.152,13.5,0,market_offer_fixed
+PLAN-04,Offre Indexee Flex,0.24,0.148,10.5,0,market_offer_indexed
+PLAN-05,Offre Verte Premium,0.28,0.175,14.0,100,green_offer
+PLAN-06,Offre Heures Creuses Plus,0.26,0.135,12.0,0,market_offer_fixed
+PLAN-07,Offre Eco Pro,0.22,0.14,18.0,50,market_offer_fixed
+PLAN-08,Offre Solaire,0.255,0.16,13.0,75,green_offer
+PLAN-09,Offre Entreprise Standard,0.21,0.21,25.0,0,market_offer_fixed
+PLAN-10,Offre Weekend Avantage,0.27,0.12,11.5,0,market_offer_indexed
+PLAN-11,Tarif Unique Confort,0.22,0.215,11.5,0,market_offer_fixed

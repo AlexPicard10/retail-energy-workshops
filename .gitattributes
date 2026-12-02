@@ -1,0 +1,4 @@
+# Raw data: never normalise line endings, never show text diffs
+data/* -text -diff
+*.gz binary
+*.png binary
