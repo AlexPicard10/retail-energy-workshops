@@ -187,7 +187,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 
 3. Check the compute picker in the header: it should show **Serverless**.
 
-4. **[Source]** In the left pane open **Operators** and click **Source**. In its configuration pane click **Browse existing data**, then open **\<CATALOG> › \<SCHEMA>** (tables and the `raw_data` volume are listed together) **› raw_data › customers** and click the file `raw_customers.csv`. Do **not** click **Use this folder**. The operator takes the file name: click the **Operator name** box at the top of the configuration pane and rename it `customers`.
+4. **[Source]** In the left pane open **Operators** and click **Source**. In its configuration pane click **Browse existing data**, then open **\<CATALOG> › \<SCHEMA>** (the `raw_data` volume is listed after the tables: scroll down, or close the Preview panel at the bottom if the list looks short) **› raw_data › customers** and click the file `raw_customers.csv`. Do **not** click **Use this folder**. The operator takes the file name: click the **Operator name** box at the top of the configuration pane and rename it `customers`.
 
    *File path:*
 
@@ -309,7 +309,7 @@ ORDER BY customers DESC
    is_flat_tariff
    ```
 
-5. Click in the **Genie Code** prompt that floats above the canvas, paste the prompt and press **Enter**. Watch the status line: it adds and wires operators for 1–3 minutes.
+5. Click in the **Genie Code** prompt that floats above the canvas, paste the prompt and press **Enter**. Watch the status line: it adds and wires operators for 1–3 minutes, then shows a one-line summary with **Reject** / **Accept** (and **Previous change** / **Next change** to step through what changed).
 
    *Genie Code prompt · customer energy profile:*
 
@@ -330,13 +330,13 @@ ORDER BY customers DESC
      - The ratios are ratios of AVERAGES, never of sums: a weekend has 2 days and a week 5, winter here has 4 months and summer 3.
      - Hint: in a Prepare, add conditional columns such as kwh_weekend = CASE WHEN dayofweek(timestamp) IN (1, 7) THEN kwh_consumed END, then average them in an Aggregate (AVG ignores nulls) and divide in a second Prepare.
      - Aggregate consumption and billing to one row per customer_id BEFORE joining, so that no join multiplies rows.
-     - Start from customer_tariff and LEFT join the two aggregates on customer_id, so that no customer is dropped.
+     - Start from customer_tariff and LEFT join the two aggregates on customer_id, so that no customer is dropped. Use two separate Join operators with two inputs each, both with Join type Left join: a Join with three or more inputs is always an inner join.
      - Built-in operators only: Prepare, Aggregate, Join, Select. No SQL or Python operators.
      - Previews read only the first 1,000 rows of each source (the consumption preview covers just 3 customers), so most feature values are null in preview. That is expected: do not change the joins to "fix" it.
      - Do not add Guardrails or an Output. I will add them myself.
    ```
 
-6. Review what Genie Code built: a Prepare and an Aggregate on `consumption`, an Aggregate on `billing`, Prepare operators for the ratios, two left Joins from `customer_tariff`, and a Select `profile_final` with the 16 columns. Open each operator to read its expressions.
+6. Review what Genie Code built: a Prepare and an Aggregate on `consumption`, an Aggregate on `billing`, Prepare operators for the ratios, two left Joins from `customer_tariff`, and a Select `profile_final` with the 16 columns. Open each operator to read its expressions, then click **Accept**. Genie Code's edits stay pending until you accept them.
 
 7. If a **SQL** or **Python** operator appeared, send the follow-up prompt. If Genie Code changed `customer_tariff` or a Source, use **Undo** in the canvas toolbar, or compare versions with **History** in the right pane.
 
@@ -414,7 +414,7 @@ Rules:
   - The ratios are ratios of AVERAGES, never of sums: a weekend has 2 days and a week 5, winter here has 4 months and summer 3.
   - Hint: in a Prepare, add conditional columns such as kwh_weekend = CASE WHEN dayofweek(timestamp) IN (1, 7) THEN kwh_consumed END, then average them in an Aggregate (AVG ignores nulls) and divide in a second Prepare.
   - Aggregate consumption and billing to one row per customer_id BEFORE joining, so that no join multiplies rows.
-  - Start from customer_tariff and LEFT join the two aggregates on customer_id, so that no customer is dropped.
+  - Start from customer_tariff and LEFT join the two aggregates on customer_id, so that no customer is dropped. Use two separate Join operators with two inputs each, both with Join type Left join: a Join with three or more inputs is always an inner join.
   - Built-in operators only: Prepare, Aggregate, Join, Select. No SQL or Python operators.
   - Previews read only the first 1,000 rows of each source (the consumption preview covers just 3 customers), so most feature values are null in preview. That is expected: do not change the joins to "fix" it.
   - Do not add Guardrails or an Output. I will add them myself.
@@ -551,6 +551,10 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
   A preview never writes. Right-click the Output → **Run up to this operator** (or **Run all**).
 - **More than 10,000 rows**\
   A join ran before the aggregation and multiplied rows. Aggregate `consumption` and `billing` by `customer_id` first, then join.
+- **Genie Code joined the 3 tables in ONE Join (the preview of `profile_final` shows only 3 customers)**\
+  A Join with three or more inputs is always an inner join, whatever the summary says. Ask Genie Code for two separate Join operators with two inputs each, both **Left join**, starting from `customer_tariff`.
+- **Genie Code's operators vanished, or the canvas still shows the review bar**\
+  Its edits stay pending until you click **Accept** in the review bar under the prompt (**Reject** discards them).
 - **Fewer than 10,000 rows**\
   An inner join dropped customers. Set the Join type to **Left join**, starting from `customer_tariff`.
 - **Most features are null in the preview**\
@@ -809,9 +813,9 @@ FROM interactions
    energy_train_consumption_classifier
    ```
 
-2. Open **Genie Code** from the notebook toolbar (top right) and switch it to **Agent** mode, so it can write cells and run them.
+2. Open the **Genie Code** pane from the right-hand rail of the notebook and click **New chat**. If a *Switch to results mode* popover appears, click **Dismiss**. There is no mode to switch: the pane writes and runs cells by itself (the **Auto** menu next to Submit only picks the model).
 
-3. Paste the prompt and send it. Genie Code writes cells and runs them one by one; accept each run when it asks. It takes 3–6 minutes.
+3. Paste the prompt and send it. Genie Code writes the cells, runs them one by one and comments each step (4–6 minutes). When it has finished, click **Accept all cells** at the bottom of the notebook to keep the cells it wrote.
 
    *Genie Code prompt · train and register the model:*
 
@@ -937,6 +941,8 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
   Send the follow-up prompt, or paste the JSON object in Catalog Explorer → model → description. The pipeline parses it with `json.loads`.
 - **The labels do not follow the rule**\
   Ask Genie Code to re-apply the rule to the cluster means it printed and to rewrite the description.
+- **The cells Genie Code wrote are gone after reopening the notebook**\
+  They were still pending: click **Accept all cells** (or **Accept** on each cell) when Genie Code has finished.
 - **Peak Heavy has only about 1,600 customers**\
   `weekend_ratio` went into the model: K-Means then isolates the business customers instead. Ask Genie Code to retrain on the 5 features only.
 - **No alias `champion`**\
@@ -950,9 +956,9 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
 
 ### Steps
 
-1. In the sidebar click **+ New → ETL pipeline**. The pipeline editor opens on serverless compute with a blank `my_transformation` file. Its files go to your home folder, not the Git folder: keep it that way.
+1. In the sidebar click **+ New → ETL pipeline**. The pipeline is created straight away on serverless compute, with a blank `transformations/my_transformation.py` in a *New Pipeline …* folder of your home folder (not the Git folder: keep it that way).
 
-2. At the top, name it `energy_retail_classification_pipeline`. Click the catalog and schema shown next to the name and set `<CATALOG>` / `<SCHEMA>`. Keep the file language **Python**.
+2. At the top, name it `energy_retail_classification_pipeline`. Next to the name it shows the workspace default location (for example `… . default`): click it, set **Default catalog** = `<CATALOG>` and **Default schema** = `<SCHEMA>` (type the name if the list stays empty; never click *Create schema*), then **Save**. Keep the file language **Python**.
 
    *Pipeline name:*
 
@@ -960,7 +966,7 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
    energy_retail_classification_pipeline
    ```
 
-3. Open **Settings** → **Pipeline environment** → **Edit environment** → **Add dependency**, twice: `mlflow` and `scikit-learn`. Serverless does not ship MLflow, and the model needs scikit-learn to load.
+3. Open **Settings** → **Pipeline environment** → **Edit environment**: type `mlflow`, click **Add dependency** and type `scikit-learn`, then **Save & apply**. Serverless does not ship MLflow, and the model needs scikit-learn to load. Applying the environment on the empty pipeline may leave 1 error *no tables were found* in the Issues panel: ignore it, the next run clears it.
 
    *Pipeline environment dependencies:*
 
@@ -969,7 +975,7 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
    scikit-learn
    ```
 
-4. Choose **Create with Genie Code** (or open **Genie Code** in the editor), paste the prompt and send it.
+4. Close the **Pipeline settings** panel (it covers the Genie Code pane). In the file choose **Create with Genie Code** (or open **Genie Code** from the right-hand rail), paste the prompt and send it. Genie Code writes the file, then runs the pipeline itself.
 
    *Genie Code prompt · inference pipeline:*
 

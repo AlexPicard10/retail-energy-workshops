@@ -124,7 +124,9 @@ Two other stuck points: the Unique **Order by** chip starts *ascending*, so it m
 (otherwise the oldest message is kept, and the topic mix differs from the neighbour's). And the **Split join**'s
 left-only output must be empty after **Run all**.
 
-**Ex4.** Genie Code in a notebook, Agent mode. The prompt pins the 5 features (not `weekend_ratio`), the label rule
+**Ex4.** Genie Code in a notebook: the right-rail **Genie Code** pane, **New chat**. There is no mode to switch: it
+writes and runs the cells by itself and comments each step (about 5 minutes in the dry run). Make sure people click
+**Accept all cells** at the end, or the cells stay pending. The prompt pins the 5 features (not `weekend_ratio`), the label rule
 and the description format, because Ex5 and Workshop 2 depend on them. If someone's Peak Heavy has only ~1,600
 customers, `weekend_ratio` went into the model: K-Means found the business customers instead. That makes a good
 stretch question for fast attendees. Stuck points: Genie Code using `target_profile` (stop it, it is the
@@ -133,8 +135,11 @@ follow-up prompt, or edit it in Catalog Explorer); no `champion` alias.
 
 Facilitator-only spoiler: the generator planted exactly 3 profiles. Don't say it before the clusters appear.
 
-**Ex5.** Create the pipeline from the UI first (**+ New → ETL pipeline**: name, catalog, schema), then let Genie Code
-write the file. Add `mlflow` and `scikit-learn` in **Settings → Pipeline environment** **before** the first run. Check the code
+**Ex5.** Create the pipeline from the UI first (**+ New → ETL pipeline**: it is created at once, with the
+*workspace default* catalog and schema, so the catalog/schema button next to the name must be changed), then let
+Genie Code write the file. Add `mlflow` and `scikit-learn` in **Settings → Pipeline environment** (**Save & apply**)
+before Genie Code runs it; applying it on the empty pipeline leaves one harmless "no tables" error. Close the
+Settings panel first: it covers the Genie Code pane. Check the code
 on the projector: `from pyspark import pipelines as dp`, 3 `@dp.expect_or_drop`, the model URI ending in `@champion`,
 and the label map read from the model description. The first update takes 2–5 minutes, so fill the wait with the
 lineage message.
@@ -214,8 +219,9 @@ Per attendee (they can do it themselves, it only touches their own objects):
    `mode = teardown_all` + the schema name in `confirm` (drops the schema).
 2. Delete the visual data prep: **⋮ → Move to trash** (or `databricks workspace delete "/Workspace/Users/<user>/energy_customer_360.designer.ipynb"`).
 3. Delete or pause any **Schedule** they created (bonus 2): **Schedule → ⋮ → Delete**, or in **Jobs & Pipelines**.
-4. The training notebook `energy_train_consumption_classifier` and the pipeline source folder in their home are
-   theirs to keep or delete.
+4. The training notebook `energy_train_consumption_classifier` and the pipeline source folder in their home (named
+   *New Pipeline <date time>*: it keeps that name after the pipeline is renamed) are theirs to keep or delete.
+   `teardown_w1` deletes the pipeline itself.
 
 Facilitator, after the event:
 
@@ -227,41 +233,43 @@ Facilitator, after the event:
 
 ## 9. Dry-run checklist
 
-Already verified on the workshop workspace on 2026-12-02 (in a throwaway visual data prep): + New menu entries, Git folder under
-**More**, toolbar (**Preview: First 1000 rows**, **Run all**, **Serverless**, **Schedule**), Source **Browse existing
-data** and **Use this folder**, JSON auto-detection, `interaction_date` as string, Unique **Order by** direction toggle,
-AI Function fields and **Clean outputs** column names (`topic`, `topic_ai_error`, `topic_raw`), Guardrails checks and
-failure modes, Output types and **Mode**, Join inputs and types, deleting a Designer file with the CLI.
+**Dry run of 2026-12-02** (one non-admin-like attendee, fresh schema, public Git folder, Designer + Genie Code, no
+fallbacks): every exercise produced the contract tables and `02_validate_contract` showed **✅ 144 · ⚠️ 0 · ❌ 0**,
+retention (b) **88 / €305,402**, (a) **19 / €54,606**. Measured: load (teardown + load) 102 s · Ex2 Output run 55 s ·
+Ex3 **Run all** 135 s · Ex4 Genie Code ≈ 5 min · Ex5 Genie Code + update ≈ 3 min · validator 77 s.
 
-Still to check during the dry run:
+Verified in that run: Git folder dialog (provider and name auto-filled); Source **Browse existing data** (the
+`raw_data` volume is listed after the tables), **Use this folder**, JSON auto-detection, operators auto-named after the
+file; **Prepare → Formula** (Expression + New column name); Genie Code on the canvas (review bar **Reject / Accept**,
+no SQL or Python operator); **Materialized View** greyed out on Outputs → **Table**, **Mode = Create or replace**;
+**Run up to this operator** on an Output writes the table; the AI Function **Column to classify** expression editor
+accepts the `concat(…)` expression → exactly 7 `billing dispute` messages; Unique **Order by** descending (0 rows that
+are not the latest interaction); Genie Code in a notebook (no mode toggle, **Accept all cells**); **+ New → ETL
+pipeline** (default location must be changed), **Settings → Pipeline environment → Save & apply**, **Create with Genie
+Code**, `spark_udf` loads the model with `mlflow` + `scikit-learn`; the reference notebook and the reference pipeline
+(with the `catalog` / `schema` configuration keys) run green.
+
+Seen in the dry run, and already in the App:
+
+- Genie Code once joined the three profile inputs in **one** Join. A Join with three or more inputs is always an
+  inner join, even though Genie Code's summary said "left join". On the shipped data it still gives 10,000 rows. The
+  prompt now asks for two separate two-input Left joins.
+- Pipeline root folders keep the name *New Pipeline <date>* after the pipeline is renamed: include them in teardown.
+
+Still to check before the event:
 
 - [ ] App first visit as a non-admin attendee: the **Permission Requested · energy-workshops** screen appears,
-      **Authorize** works, and the profile drawer is pre-filled with the attendee's schema.
-- [ ] Ex1: the compute picker shows **Serverless** by default for a non-admin attendee.
-- [ ] Ex1: **Open results table side panel** is the data profile (column distributions).
-- [ ] Ex1: CSV Sources (`raw_consumption.csv`, 3.65 M rows) preview in reasonable time.
-- [ ] Ex2: **Prepare → + Add action → Formula** asks for a new column name and an expression as the App says.
-- [ ] Ex2: **Select** "Start with no columns" + **Rename** per column.
-- [ ] Ex2: Genie Code builds the profile with Prepare + Aggregate only; how often it adds a SQL operator; duration.
-- [ ] Ex2: **Run up to this operator** on an **Output** writes the table (vs **Run all** only).
-- [ ] Ex2: the Output offers **Table** when the upstream has no AI step (Materialized View is the default).
-- [ ] Ex3: the AI Function **Column to classify** expression editor accepts the `concat(…)` expression, and the 80
-      previewed messages show 7 `billing dispute`.
-- [ ] Ex3: name of the 3 **Split join** outputs on the canvas (the App says matched / left-only / right-only).
-- [ ] Ex3: Guardrails **Accepted values** takes a comma-separated list.
-- [ ] Ex4: Genie Code **Agent** mode label in the notebook; it runs cells after approval; the prompt runs end to end on
-      serverless (MLflow install included).
-- [ ] Ex4: registering in Unity Catalog as a non-admin attendee in their own schema works without extra grants.
-- [ ] Ex5: **+ New → ETL pipeline**: name at the top, catalog/schema next to it, files created in the home folder.
-- [ ] Ex5: **Settings → Pipeline environment → Edit environment → Add dependency** (docs); `spark_udf` loads the model
-      on serverless with `mlflow` + `scikit-learn`.
-- [ ] Ex5: Genie Code is available in the pipeline editor and writes `from pyspark import pipelines as dp` code.
-- [ ] Graduation: `02_validate_contract` on a Designer-built schema (tables written by Designer may be DECIMAL: ⚠️ only).
-- [ ] Bonus 2: **Schedule** dialog, **Pause**; **Version history** visual diff; **Parameters → Use a parameter** on the
-      Output **Location**.
-- [ ] Bonus 1: **Visualization** types **Counter** and **Bar** on the canvas.
-- [ ] Reference notebook `solutions/ex4_train_consumption_classifier` and reference pipeline
-      `solutions/ex5_classification_pipeline.py` run green as a non-admin attendee.
+      **Authorize** works, and the profile drawer is pre-filled with the attendee's schema (not tested: the consent
+      is per user).
+- [ ] The whole flow as a real **non-admin** attendee (the dry run used the catalog owner): `CREATE SCHEMA`, model
+      registration and the pipeline in their own schema without extra grants.
+- [ ] Ex1: **Open results table side panel** shows the column distributions; the 3.65 M-row CSV preview speed.
+- [ ] Ex2: the hand-built **Join** + **Select** (Start with no columns, Rename) by hand. The dry run used precise Genie
+      Code prompts for them and for the Guardrails configurations.
+- [ ] Ex3: the hand-built branch B (the dry run used the App's optional Genie Code prompt) and the **Split join**
+      output names on the canvas.
+- [ ] Bonus 1–3: **Visualization** Counter/Bar, **Schedule** + **Pause**, **Version history** diff, **Parameters → Use
+      a parameter** on the Output **Location**.
 
 ## 10. Reference: topic labels
 
