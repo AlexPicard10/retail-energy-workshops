@@ -340,7 +340,9 @@ if MODE == "load":
 # MAGIC
 # MAGIC `teardown_w1` keeps the schema, the volume, the files and the `raw_*` tables. `teardown_all` drops the schema
 # MAGIC (`CASCADE`) after the confirmation widget. In both cases, delete your visual data prep `energy_customer_360`
-# MAGIC yourself from the workspace UI (Designer files have no API).
+# MAGIC yourself from the workspace UI (Designer files have no API). The pipeline's source folder in your home (the one
+# MAGIC **+ New → ETL pipeline** created, e.g. `New Pipeline <date>/transformations/`) is **not** deleted either: it may
+# MAGIC hold other files. The summary prints its path so you can move it to the trash yourself.
 
 # COMMAND ----------
 
@@ -362,6 +364,9 @@ def paged(method: str, path: str, key: str, payload: dict) -> list:
         token = page.get("next_page_token")
         if not token:
             return items
+
+
+LEFTOVER_FOLDERS = []  # pipeline source folders (spec.root_path) left in place on purpose
 
 
 def teardown_pipelines() -> None:
@@ -387,8 +392,12 @@ def teardown_pipelines() -> None:
         if creator.lower() != ME.lower() or target != (CATALOG, SCHEMA):
             print(f"  · pipeline {name} skipped (creator {creator}, target {target[0]}.{target[1]})")
             continue
+        root = spec.get("root_path")  # the folder + New → ETL pipeline created; never deleted (may hold other files)
         rest("DELETE", f"/api/2.0/pipelines/{pid}")
         print(f"  ✓ pipeline {name} ({pid}) deleted")
+        if root:
+            LEFTOVER_FOLDERS.append(root)
+            print(f"    its source folder is kept: {root}")
 
 
 def teardown_experiments() -> None:
@@ -470,7 +479,9 @@ if MODE in ("teardown_w1", "teardown_all"):
             spark.sql(f"DROP SCHEMA IF EXISTS {FQ_SCHEMA} CASCADE")
             print(f"\n✅ teardown_all done: schema {CATALOG}.{SCHEMA} dropped.")
     print("   Delete your visual data prep 'energy_customer_360' yourself (workspace UI → Move to trash).")
-    RESULT["teardown"] = "done"
+    for folder in LEFTOVER_FOLDERS:
+        print(f"   Delete this folder in the UI (pipeline source, not deleted automatically): {folder}")
+    RESULT.update(teardown="done", leftover_folders=LEFTOVER_FOLDERS)
 
 # COMMAND ----------
 
