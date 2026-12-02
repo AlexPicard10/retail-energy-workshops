@@ -120,11 +120,15 @@ TABLE_COMMENTS = {
     "raw_customer_interactions": "Bronze copy of raw_customer_interactions.json (JSON Lines, nested structs).",
 }
 
-# Workshop 1 outputs (tier 1 + optional bonus tables): what teardown_w1 removes. Tier 0 (raw_*, volume) is kept.
+# Workshop 1 outputs (tier 1 + optional bonus tables) and the Workshop 2 assets built on them (setup/03_w2_assets):
+# what teardown_w1 removes. Tier 0 (raw_*, volume) is kept.
 TIER1_TABLES = [
     "gold_customer_energy_profile", "silver_message_topics", "gold_customer_topics",
     "gold_customer_classifications", "gold_retention_list", "gold_anomaly_watchlist",
+    "mv_customer_value", "ref_retention_offers",
 ]
+W2_FOLDER = f"/Users/{ME}/energy_w2/{SCHEMA}"            # 03_w2_assets: dashboard + agent of this schema
+W2_MARKER = f"[energy_w2 {CATALOG}.{SCHEMA}]"            # 03_w2_assets: in the agent description
 MODEL_NAME = "consumption_classifier"
 PIPELINE_NAME = "energy_retail_classification_pipeline"
 EXPERIMENT_PATH = f"/Users/{ME}/energy_consumption_classifier"
@@ -336,7 +340,10 @@ if MODE == "load":
 # MAGIC   `energy_`), it publishes to this catalog.schema **and** you created it;
 # MAGIC - MLflow: only experiments under `/Users/<you>/` whose name starts with `energy_`. Runs of the fast-forward are
 # MAGIC   tagged with their schema, so only the runs of this schema are deleted; the experiment itself is deleted when
-# MAGIC   no run of another schema is left in it.
+# MAGIC   no run of another schema is left in it;
+# MAGIC - Workshop 2 (`03_w2_assets`): the metric view and `ref_retention_offers` (tables above), the Genie Agent whose
+# MAGIC   description carries this catalog.schema, and the "Retention cockpit" dashboard in `/Users/<you>/energy_w2/<schema>/`
+# MAGIC   (the folder itself only if it is then empty).
 # MAGIC
 # MAGIC `teardown_w1` keeps the schema, the volume, the files and the `raw_*` tables. `teardown_all` drops the schema
 # MAGIC (`CASCADE`) after the confirmation widget. In both cases, delete your visual data prep `energy_customer_360`
@@ -449,23 +456,65 @@ def teardown_models() -> None:
             print(f"  ⚠️ model {m.full_name}: {e}")
 
 
+def teardown_w2_workspace() -> None:
+    """Genie Agent + dashboard built by 03_w2_assets for this schema; never other objects of the folder."""
+    try:
+        spaces, token = [], None
+        while True:
+            page = rest("GET", "/api/2.0/genie/spaces", query={"page_token": token} if token else None)
+            spaces += page.get("spaces", [])
+            token = page.get("next_page_token")
+            if not token:
+                break
+        for sp in spaces:
+            if (sp.get("title") or "").startswith("Retention Analyst") and W2_MARKER in (sp.get("description") or ""):
+                rest("DELETE", f"/api/2.0/genie/spaces/{sp['space_id']}")
+                print(f"  ✓ Genie Agent '{sp.get('title')}' trashed")
+    except Exception as e:
+        print(f"  ⚠️ Genie Agents: {str(e).splitlines()[0][:200]}")
+    try:
+        objects = rest("GET", "/api/2.0/workspace/list", query={"path": W2_FOLDER}).get("objects", [])
+    except Exception:
+        objects = []  # no folder: nothing was built for this schema
+    for o in objects:
+        name = os.path.basename(o.get("path", ""))
+        if o.get("object_type") == "DASHBOARD" and name.startswith("Retention cockpit"):
+            rest("DELETE", f"/api/2.0/lakeview/dashboards/{o['resource_id']}")
+            print(f"  ✓ dashboard '{name}' trashed")
+    for folder in (W2_FOLDER, os.path.dirname(W2_FOLDER)):  # only if empty: they may hold the user's own files
+        try:
+            if not rest("GET", "/api/2.0/workspace/list", query={"path": folder}).get("objects"):
+                rest("POST", "/api/2.0/workspace/delete", body={"path": folder, "recursive": False})
+                print(f"  ✓ empty folder {folder} deleted")
+            else:
+                print(f"  · folder {folder} kept (not empty)")
+        except Exception:
+            pass
+
+
 def teardown_tables() -> None:
     drop = {"VIEW": "VIEW", "METRIC_VIEW": "VIEW", "MATERIALIZED_VIEW": "MATERIALIZED VIEW"}
     for t in w.tables.list(catalog_name=CATALOG, schema_name=SCHEMA):
         if not (t.name in TIER1_TABLES or _scoped_name(t.name)):
             continue
-        kind = t.table_type.value if t.table_type else "MANAGED"
-        try:
-            spark.sql(f"DROP {drop.get(kind, 'TABLE')} IF EXISTS {q(t.name)}")
-            print(f"  ✓ {kind.lower()} {t.name} dropped")
-        except Exception as e:
-            print(f"  ⚠️ {t.name}: {str(e).splitlines()[0]}")
+        kind = t.table_type.value if t.table_type else "?"  # older SDKs: no METRIC_VIEW in the enum → None
+        first = drop.get(kind, "TABLE")
+        for verb in dict.fromkeys([first, "TABLE", "VIEW", "MATERIALIZED VIEW"]):
+            try:
+                spark.sql(f"DROP {verb} IF EXISTS {q(t.name)}")
+                print(f"  ✓ {verb.lower()} {t.name} dropped")
+                break
+            except Exception as e:
+                if "WRONG_COMMAND_FOR_OBJECT_TYPE" not in str(e):  # a real error, not just the wrong DROP verb
+                    print(f"  ⚠️ {t.name}: {str(e).splitlines()[0]}")
+                    break
 
 
 if MODE in ("teardown_w1", "teardown_all"):
     if MODE == "teardown_all" and CONFIRM != SCHEMA:
         raise ValueError(f"teardown_all drops the whole schema {CATALOG}.{SCHEMA}. Type '{SCHEMA}' in the 'confirm' "
                          "widget and run again.")
+    print("Workshop 2 agent and dashboard…");  teardown_w2_workspace()
     print("Inference pipeline…");  teardown_pipelines()
     print("MLflow experiments…");  teardown_experiments()
     if OWNER is None:
