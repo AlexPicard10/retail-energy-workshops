@@ -31,7 +31,9 @@ people, teardown, and what to re-check in the dry run.
 - [ ] **Serverless** notebooks, jobs and pipelines work for a non-admin user.
 - [ ] The repo is published and `<REPO_URL>` is set in the App config. A test user can clone it with
       **+ New → More → Git folder**.
-- [ ] The App `energy-workshops` is deployed and every attendee can open it.
+- [ ] The App `energy-workshops` is deployed and every attendee can open it. The first visit shows a
+      **Permission Requested · energy-workshops** consent screen (identity only: name and e-mail): attendees click
+      **Authorize**, once.
 - [ ] Workshop 2 the same week? Prepare the room schema `energy_room` (see `workshop-2-aibi-genie/README.md`).
 
 ### 2–3 days before: dry run (one person, as a non-admin attendee, about 2h)
@@ -183,7 +185,7 @@ Use the break at 1:15 as the catch-up point. The App shows every fallback under 
 | Ex3: AI Function errors | A **SQL** operator `message_topics` with `ex3a_message_topics.sql` (2 min). Or both tables from the SQL editor: `ex3_silver_message_topics.sql` then `ex3_gold_customer_topics.sql` (2 min) | Ex4/Ex5 with Genie Code |
 | Ex3: AI Functions unavailable for the room | `ex3a_message_topics_no_ai.sql` (maps `interaction.category`). Facilitator decision | same tables, no AI |
 | Ex4: Genie Code failed | Run `solutions/ex4_train_consumption_classifier` from the Git folder, widgets `catalog` / `schema` (3 min) | Ex5 with Genie Code |
-| Ex5: pipeline failed | Copy `solutions/ex5_classification_pipeline.py` to the home folder, use it as the pipeline source, add the environment dependencies, run (5 min) | graduation |
+| Ex5: pipeline failed | Copy `solutions/ex5_classification_pipeline.py` to the home folder, use it as the pipeline source, add the configuration keys `catalog` / `schema` and the environment dependencies, run (5 min) | graduation |
 | More than 20 minutes behind | `setup/01_fast_forward_to_w2` on their schema (≈ 5 min): it builds every Workshop 1 output. They then follow the remaining exercises as a read-along, or redo one on top | graduation, Workshop 2 |
 
 Fast-forward caveats: it **replaces** the tier-1 tables and moves `champion` to a new model version. If the attendee
@@ -194,6 +196,7 @@ pipeline first. The visual data prep is never touched.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
+| The App shows a blank page or a **Permission Requested** screen | first visit: the App asks to read the attendee's identity | click **Authorize** (once per user). It shares only name and e-mail, to pre-fill the schema; the App has no data access |
 | Many attendees get `PERMISSION_DENIED` on CREATE SCHEMA | catalog grant missing | grant `USE CATALOG`, `CREATE SCHEMA` on `retail_energy_workshops` to the attendee group |
 | SQL checks hang for everyone | warehouse queueing | scale the warehouse (max clusters), or ask people to run checks one exercise later |
 | Null topics, `topic_ai_error` filled, many people at once | Foundation Model API rate limits | wait a minute and **Re-run preview**; the Unique keeps it to 80 calls per attendee |
@@ -232,6 +235,8 @@ failure modes, Output types and **Mode**, Join inputs and types, deleting a Desi
 
 Still to check during the dry run:
 
+- [ ] App first visit as a non-admin attendee: the **Permission Requested · energy-workshops** screen appears,
+      **Authorize** works, and the profile drawer is pre-filled with the attendee's schema.
 - [ ] Ex1: the compute picker shows **Serverless** by default for a non-admin attendee.
 - [ ] Ex1: **Open results table side panel** is the data profile (column distributions).
 - [ ] Ex1: CSV Sources (`raw_consumption.csv`, 3.65 M rows) preview in reasonable time.

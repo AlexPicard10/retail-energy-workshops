@@ -2,7 +2,7 @@
 -- Where: run in the SQL editor
 -- Reads: <CATALOG>.<SCHEMA>.raw_customer_interactions
 -- Tokens: replace <CATALOG> and <SCHEMA> with yours (the workshop app shows this SQL already substituted).
--- Status: not yet validated
+-- Status: validated on the shipped data (2026-12-02)
 -- Generated from app/src/content/workshop1.ts (`solutions`). Edit it there, not here.
 CREATE OR REPLACE TABLE <CATALOG>.<SCHEMA>.silver_message_topics AS
 SELECT raw_message,

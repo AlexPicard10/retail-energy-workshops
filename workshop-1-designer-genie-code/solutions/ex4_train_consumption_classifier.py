@@ -35,6 +35,7 @@ import re
 dbutils.widgets.text("catalog", "retail_energy_workshops", "catalog")
 _user = spark.sql("SELECT current_user()").first()[0]
 dbutils.widgets.text("schema", "energy_" + re.sub(r"[^a-z0-9_]", "_", _user.split("@")[0].lower()), "schema")
+dbutils.widgets.text("experiment", "", "experiment (blank = /Users/<you>/energy_consumption_classifier)")
 
 CATALOG = dbutils.widgets.get("catalog").strip()
 SCHEMA = dbutils.widgets.get("schema").strip()
@@ -43,7 +44,7 @@ USER = _user
 SOURCE_TABLE = f"{CATALOG}.{SCHEMA}.gold_customer_energy_profile"
 MODEL_NAME = f"{CATALOG}.{SCHEMA}.consumption_classifier"
 MODEL_ALIAS = "champion"
-EXPERIMENT = f"/Users/{USER}/energy_consumption_classifier"
+EXPERIMENT = dbutils.widgets.get("experiment").strip() or f"/Users/{USER}/energy_consumption_classifier"
 
 # The 5 model features, in model order (DATA_CONTRACT.md). Nothing else goes into the model. weekend_ratio stays in
 # the profile table but is left out: it mostly separates business from home customers.

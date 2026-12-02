@@ -2,7 +2,7 @@
 -- Where: run in the SQL editor
 -- Reads: <CATALOG>.<SCHEMA>.raw_customers, <CATALOG>.<SCHEMA>.raw_tariff_plans, <CATALOG>.<SCHEMA>.raw_consumption, <CATALOG>.<SCHEMA>.raw_billing
 -- Tokens: replace <CATALOG> and <SCHEMA> with yours (the workshop app shows this SQL already substituted).
--- Status: not yet validated
+-- Status: validated on the shipped data (2026-12-02)
 -- Generated from app/src/content/workshop1.ts (`solutions`). Edit it there, not here.
 CREATE OR REPLACE TABLE <CATALOG>.<SCHEMA>.gold_customer_energy_profile AS
 WITH customer_tariff AS (

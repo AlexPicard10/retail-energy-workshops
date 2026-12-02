@@ -9,11 +9,11 @@
 #      (not inside the Git folder: it is read-only course material).
 #   2. + New -> ETL pipeline, named energy_retail_classification_pipeline (serverless), default catalog = your
 #      catalog, default schema = your schema; Settings -> Code assets -> Configure paths: use the copied file.
-#   3. Settings -> Pipeline environment -> Edit environment -> Add dependency: mlflow and scikit-learn (same
-#      version as the training notebook printed, e.g. scikit-learn==1.5.2), so the model loads as trained.
-#   4. Run pipeline.
-#
-# Optional pipeline configuration keys `catalog` / `schema` override the pipeline defaults.
+#   3. Settings -> Configuration -> add 2 keys: catalog = your catalog, schema = your schema. This file reads them
+#      to find your model (inside a pipeline, current_catalog() is not the pipeline's default catalog).
+#   4. Settings -> Pipeline environment -> Edit environment -> Add dependency: mlflow and scikit-learn (same
+#      version as the training notebook printed, e.g. scikit-learn==1.7.2), so the model loads as trained.
+#   5. Run pipeline.
 
 import json
 
@@ -33,8 +33,15 @@ FEATURES = [
 TARIFF_COLUMNS = ["plan_id", "plan_name", "plan_type", "peak_rate_eur_kwh", "off_peak_rate_eur_kwh", "is_flat_tariff"]
 PROFILES = {"Peak Heavy", "Seasonal Spiker", "Green Saver"}
 
-CATALOG = spark.conf.get("catalog", "") or spark.sql("SELECT current_catalog()").first()[0]
-SCHEMA = spark.conf.get("schema", "") or spark.sql("SELECT current_schema()").first()[0]
+# Pipeline configuration keys (Settings -> Configuration). Required: inside a pipeline, current_catalog() and
+# current_schema() return the workspace defaults, not the pipeline's default catalog and schema.
+CATALOG = spark.conf.get("catalog", "").strip()
+SCHEMA = spark.conf.get("schema", "").strip()
+if not CATALOG or not SCHEMA:
+    raise ValueError(
+        "Add the pipeline configuration keys `catalog` and `schema` (Settings -> Configuration) with your catalog "
+        "and schema, then run the pipeline again."
+    )
 SOURCE_TABLE = f"{CATALOG}.{SCHEMA}.gold_customer_energy_profile"
 MODEL_NAME = f"{CATALOG}.{SCHEMA}.consumption_classifier"
 MODEL_URI = f"models:/{MODEL_NAME}@champion"

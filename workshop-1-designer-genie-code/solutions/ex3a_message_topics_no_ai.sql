@@ -2,7 +2,7 @@
 -- Where: paste into a SQL operator on the energy_customer_360 canvas
 -- Reads: the upstream operators interactions (by name)
 -- Tokens: replace <CATALOG> and <SCHEMA> with yours (the workshop app shows this SQL already substituted).
--- Status: not yet validated
+-- Status: validated on the shipped data (2026-12-02)
 -- Generated from app/src/content/workshop1.ts (`solutions`). Edit it there, not here.
 -- Only if AI Functions are unavailable: maps the source system's category to the 5 labels
 -- (same map as setup/01_fast_forward_to_w2 with topic_mode = deterministic).

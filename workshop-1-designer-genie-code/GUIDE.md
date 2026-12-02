@@ -85,15 +85,17 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 
 ### Steps
 
-1. Read the **Brief**: a retention problem hidden across 5 raw files, and the call list you will produce.
+1. The first time you open this guide, Databricks shows a **Permission Requested · energy-workshops** screen: click **Authorize**. It only shares your name and e-mail with the guide, to pre-fill your schema; the app has no access to your data. You see it once.
 
-2. Open the **Architecture** page: Designer builds the gold tables, Genie Code trains the model and writes the pipeline that scores every customer.
+2. Read the **Brief**: a retention problem hidden across 5 raw files, and the call list you will produce.
 
-3. Open the profile drawer and check your **catalog** (`<CATALOG>`) and **schema** (`<SCHEMA>`). Every prompt, path and SQL query in this app uses them, so set them before you copy anything.
+3. Open the **Architecture** page: Designer builds the gold tables, Genie Code trains the model and writes the pipeline that scores every customer.
 
-4. Open the workspace in another tab: `<WORKSPACE_URL>`.
+4. Open the profile drawer and check your **catalog** (`<CATALOG>`) and **schema** (`<SCHEMA>`). Every prompt, path and SQL query in this app uses them, so set them before you copy anything.
 
-5. This app only shows content: it never reads or writes your data. Your progress (the ticked steps) stays in this browser.
+5. Open the workspace in another tab: `<WORKSPACE_URL>`.
+
+6. This app only shows content: it never reads or writes your data. Your progress (the ticked steps) stays in this browser.
 
 ### Checkpoints
 
@@ -1058,9 +1060,11 @@ ORDER BY customers DESC
    into your home folder (e.g. /Users/<USER>/energy_retail_classification_pipeline/).
 2. + New → ETL pipeline, named energy_retail_classification_pipeline, default catalog <CATALOG>,
    default schema <SCHEMA>; Settings → Code assets → Configure paths: use the copied file as source code.
-3. Settings → Pipeline environment → Edit environment → Add dependency: mlflow and scikit-learn
+3. Settings → Configuration → add 2 keys: catalog = <CATALOG>, schema = <SCHEMA>
+   (the file reads them to find your model).
+4. Settings → Pipeline environment → Edit environment → Add dependency: mlflow and scikit-learn
    (the scikit-learn version printed by the training notebook).
-4. Run pipeline.
+5. Run pipeline.
 ```
 
 ### Troubleshooting
@@ -1070,9 +1074,9 @@ ORDER BY customers DESC
 - **The mapping is hard-coded (`0 → Peak Heavy`…)**\
   Ask Genie Code to read it from the model description. Cluster ids change with every training; the description is the source of truth.
 - **`RESOURCE_DOES_NOT_EXIST` or alias not found**\
-  Check that `<CATALOG>.<SCHEMA>.consumption_classifier` has the alias `champion` (Ex4).
+  Read the model name in the error. If it is not `<CATALOG>.<SCHEMA>.consumption_classifier` (for example `….default.consumption_classifier`), the code built the name from `current_catalog()` / `current_schema()`, which inside a pipeline are the workspace defaults: ask Genie Code to use the full 3-part names from the prompt. Otherwise check that the model has the alias `champion` (Ex4).
 - **The model fails to load (`No module named mlflow`, or a scikit-learn version warning)**\
-  **Settings → Pipeline environment → Edit environment**: add `mlflow` and `scikit-learn` (pin the version the training printed, e.g. `scikit-learn==1.5.2`), then run again. `%pip install` does not work in pipeline files.
+  **Settings → Pipeline environment → Edit environment**: add `mlflow` and `scikit-learn` (pin the version the training printed, e.g. `scikit-learn==1.7.2`), then run again. `%pip install` does not work in pipeline files.
 - **`gold_customer_classifications` already exists and is not managed by this pipeline**\
   It came from the fast-forward. In your own schema only: `DROP TABLE <CATALOG>.<SCHEMA>.gold_customer_classifications`, then run the pipeline again.
 - **Schema or type error on the features**\

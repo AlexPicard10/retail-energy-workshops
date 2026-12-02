@@ -2,7 +2,7 @@
 -- Where: run in the SQL editor
 -- Reads: <CATALOG>.<SCHEMA>.gold_customer_classifications, <CATALOG>.<SCHEMA>.gold_customer_energy_profile, <CATALOG>.<SCHEMA>.raw_customer_interactions, <CATALOG>.<SCHEMA>.silver_message_topics
 -- Tokens: replace <CATALOG> and <SCHEMA> with yours (the workshop app shows this SQL already substituted).
--- Status: not yet validated
+-- Status: validated on the shipped data (2026-12-02)
 -- Generated from app/src/content/workshop1.ts (`solutions`). Edit it there, not here.
 WITH disputers AS (
   SELECT DISTINCT i.customer_id
