@@ -313,8 +313,9 @@ scorecard; open it with `?facilitator=1` for the talking points.
       step-1 demo. Attendees cannot certify.
 - [ ] **Rehearse with a fresh user** (no Genie One history). Genie One recalls your earlier conversations: a
       rehearsal with your usual account is contaminated by everything you asked before.
-- [ ] Prepare your **demo schema at step 4 at least 20 minutes before step 5** (`setup/03_w2_assets`, `step = 4`), so
-      you can show the delegation on the projector even if attendees' agents are still being indexed.
+- [ ] Prepare your **demo schema with its agent at least 20 minutes before step 5** (`setup/03_w2_assets`, **Build up
+      to step** = `3 · agent`, or `all` for the dashboard too), so you can show the delegation on the projector even if
+      attendees' agents are still being indexed.
 
 ## W2. Timing (about 2 hours)
 
@@ -367,9 +368,11 @@ Each attendee's truth is their own Workshop 1 graduation number (step 0 computes
   *Certified* badge in Catalog Explorer, and say why it is a data-steward right.
 - **The comment shortcut** (step 1): on your demo schema, write the whole at-risk rule into the table comment of
   `gold_customer_classifications` and re-ask: Genie One gets everything right. Then ask the room who owns that
-  comment and who reviews it. Put the plain comment back afterwards (`03_w2_assets` `step = 1` on your schema).
-- **Domain** (step 6): Discover → Domains → create **Customer Retention**, add the certified tables, the metric view
-  and the dashboard of your demo schema; then browse it with the room.
+  comment and who reviews it. Put the plain comment back afterwards: re-run `03_w2_assets` on your schema at the
+  step your demo needs (any step from `1 · comments` on rewrites the comments).
+- **Domain** (step 6): in **Discover**, **Create domain** → **Customer Retention**, add the certified tables, the
+  metric view and the dashboard of your demo schema; then open it with the room under **Browse by domain**.
+  **View recommended domains** shows the domains Genie suggests from the catalog: worth a look, create only yours.
 - **Pages** (step 7), when enabled: attendees draft their own (drafts are used only in their owner's Genie One
   conversations). Publishing reaches **every** Genie One user of the account: if you publish one official set, do
   it once and unpublish it after the event.
@@ -379,10 +382,12 @@ Each attendee's truth is their own Workshop 1 graduation number (step 0 computes
 
 ## W6. Catch-up
 
-`setup/03_w2_assets` builds a schema at a given step (cumulative, idempotent, removes only what it created):
-`step = 1 | 2 | 3 | 4 | all`. Certification is skipped for students (⚠️, expected). If the room is late at step 2,
-have the stragglers run `step = 4` right away: their agent then has time to be indexed before step 5, and they can
-still read through steps 2–4 in the App.
+`setup/03_w2_assets` builds a schema at a given step (cumulative, idempotent, removes only what it created). Its
+**Build up to step** values are the App's step numbers: `base`, `1 · comments`, `2 · metric view`, `3 · agent`,
+`4 · dashboard`, `all` (bare digits work too). Certification is skipped for students (⚠️, expected). If the room is
+late at step 2, have the stragglers run `3 · agent` right away: their agent then has time to be indexed before
+step 5, and they can still read through steps 2–4 in the App. Steps 6 (domain) and 7 (Pages) are account-level:
+the notebook only prints your instructions for them.
 
 ## W7. Troubleshooting (room-level)
 
@@ -402,7 +407,8 @@ Per attendee:
 1. `setup/00_load_raw_data` with `mode = teardown_w1` removes the Workshop 2 objects too: the metric view,
    `ref_retention_offers`, the Genie Agent whose description carries `[energy_w2 <catalog>.<schema>]`, and the
    "Retention cockpit" dashboard in `/Users/<user>/energy_w2/<schema>/`. `mode = teardown_all` drops the schema.
-2. An agent or dashboard built **elsewhere** or without the marker is not found: delete it in the UI.
+2. An agent without the marker in its description, or a dashboard left outside that folder (still in the home
+   folder: not moved), is not found: delete it in the UI (**Move to trash**).
 3. Draft Pages: delete them (they are the attendee's own).
 
 Facilitator, after the event:
@@ -414,12 +420,29 @@ Facilitator, after the event:
 
 ## W9. Dry-run checklist (Workshop 2)
 
-- [ ] **+ New → Metric view**: the editor takes the App's YAML as is (otherwise the SQL statement).
-- [ ] **+ New → Genie Agent**: where the description, data, instructions, example SQL and sample questions go;
-      saving into `/Users/<user>/energy_w2/<schema>/`.
-- [ ] **+ New → Dashboard**: the two datasets on the metric view, counters and bars; *Ask Genie* on the published
-      dashboard.
+The App's labels below were checked in the UI. Re-check them the day before: the products change often.
+
+- [ ] **Catalog Explorer** (step 1): **AI generate** sits in the table's **Columns** card (not next to the
+      description) and opens **Edit column comments**, one suggestion per column → **Save all**. Table descriptions:
+      **Edit description** under **About this table**.
+- [ ] **+ New → Metric view** (step 2): **Create metric view** (name, catalog, schema) → the editor opens on **UI** →
+      switch to **YAML**, replace the prefilled `version: '1.1'` with the App's YAML → **Save** (otherwise the SQL
+      statement).
+- [ ] **+ New → Genie Agent** (step 3): **Select tables manually** → **Connect your data** (the **Metric views**
+      filter finds the metric view) → **Create manually**. The agent opens with an AI name and description. Then
+      **Configure → About** (**Edit About this agent**: Name, Default warehouse; **Edit Description**: the marker;
+      **Edit Common questions**), **Instructions** (**General Instructions**), **Examples** (**Add → Example query**:
+      Instruction title + SQL). An agent built in the UI has **no folder**: teardown finds it by its name and the
+      marker in its description.
+- [ ] **+ New → Dashboard** (step 4): created as "New Dashboard" + date in the home folder, renamed by its title;
+      **Data → Add SQL dataset** (the editor starts on another catalog: the App's SQL uses full names); **Publish**
+      with **Share data permission (default)**; **⋮ → File actions → Move** into `/Users/<user>/energy_w2/<schema>/`
+      (**Workspace → Create → Folder** if it does not exist); **View published** → **Genie Code** answers questions
+      about the dashboard.
 - [ ] Genie One (`/one`): how the answer shows its steps (search, assets opened, SQL, delegation to the agent).
-- [ ] Discover → Domains; Pages (when the preview is on): draft creation, synonyms, owner-only drafts.
+- [ ] **Discover** (step 6): **Create domain**, **View recommended domains**, **Browse by domain**. Attendees look
+      only.
+- [ ] **Pages** (step 7): when the preview is off, Discover has no Pages entry at all. When on: draft creation,
+      synonyms, owner-only drafts.
 - [ ] Timing of the agent indexing on the day (15–20 min measured).
 
