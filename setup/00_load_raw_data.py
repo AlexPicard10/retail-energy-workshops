@@ -343,7 +343,9 @@ if MODE == "load":
 # MAGIC   no run of another schema is left in it;
 # MAGIC - Workshop 2 (`03_w2_assets`): the metric view and `ref_retention_offers` (tables above), the Genie Agent whose
 # MAGIC   description carries this catalog.schema, and the "Retention cockpit" dashboard in `/Users/<you>/energy_w2/<schema>/`
-# MAGIC   (the folder itself only if it is then empty).
+# MAGIC   (the folder itself only if it is then empty). A "Retention cockpit…" dashboard you built in the UI and saved
+# MAGIC   elsewhere in your home (up to 3 folders deep) is trashed too, but only if one of its datasets reads this exact
+# MAGIC   catalog.schema; every trashed path is printed.
 # MAGIC
 # MAGIC `teardown_w1` keeps the schema, the volume, the files and the `raw_*` tables. `teardown_all` drops the schema
 # MAGIC (`CASCADE`) after the confirmation widget. In both cases, delete your visual data prep `energy_customer_360`
@@ -456,6 +458,44 @@ def teardown_models() -> None:
             print(f"  ⚠️ model {m.full_name}: {e}")
 
 
+def home_dashboards(max_depth: int = 3) -> list:
+    """DASHBOARD objects under /Users/<me>/, down to max_depth folder levels (Trash folders skipped)."""
+    found, level = [], [f"/Users/{ME}"]
+    for _ in range(max_depth):
+        nxt = []
+        for folder in level:
+            try:
+                objects = rest("GET", "/api/2.0/workspace/list", query={"path": folder}).get("objects", [])
+            except Exception:
+                continue
+            for o in objects:
+                kind, base = o.get("object_type"), os.path.basename(o.get("path", ""))
+                if kind == "DASHBOARD" and o.get("resource_id"):
+                    found.append(o)
+                elif kind in ("DIRECTORY", "REPO") and base.lower() not in ("trash", ".trash"):
+                    nxt.append(o["path"])
+        level = nxt
+    return found
+
+
+def reads_this_schema(serialized: str) -> bool:
+    """True if a dataset of this serialized dashboard reads <catalog>.<schema>: a fully-qualified name in its query
+    (backticks ignored, exact names, so energy_x does not match energy_x_2) or a dataset whose default catalog and
+    schema are this schema (UI datasets with bare table names)."""
+    target = re.compile(r"(?<![\w])" + re.escape(f"{CATALOG}.{SCHEMA}".lower()) + r"\.")
+    try:
+        datasets = json.loads(serialized).get("datasets", [])
+    except ValueError:
+        return False
+    for ds in datasets:
+        text = " ".join(ds.get("queryLines") or [ds.get("query") or ""]) + " " + (ds.get("asset_name") or "")
+        if target.search(text.replace("`", "").lower()):
+            return True
+        if (ds.get("catalog") or "").lower() == CATALOG.lower() and (ds.get("schema") or "").lower() == SCHEMA.lower():
+            return True
+    return False
+
+
 def teardown_w2_workspace() -> None:
     """Genie Agent + dashboard built by 03_w2_assets for this schema; never other objects of the folder."""
     try:
@@ -476,11 +516,26 @@ def teardown_w2_workspace() -> None:
         objects = rest("GET", "/api/2.0/workspace/list", query={"path": W2_FOLDER}).get("objects", [])
     except Exception:
         objects = []  # no folder: nothing was built for this schema
+    trashed = set()
     for o in objects:
         name = os.path.basename(o.get("path", ""))
         if o.get("object_type") == "DASHBOARD" and name.startswith("Retention cockpit"):
             rest("DELETE", f"/api/2.0/lakeview/dashboards/{o['resource_id']}")
-            print(f"  ✓ dashboard '{name}' trashed")
+            trashed.add(o["resource_id"])
+            print(f"  ✓ dashboard {o.get('path')} trashed")
+    # Dashboards built in the UI land in the home folder (or wherever the student saved them): trash a "Retention
+    # cockpit…" dashboard anywhere under /Users/<me>/ (depth ≤ 3) only if one of its datasets reads this exact schema.
+    for o in home_dashboards(max_depth=3):
+        if o["resource_id"] in trashed or not os.path.basename(o["path"]).startswith("Retention cockpit"):
+            continue
+        try:
+            dash = rest("GET", f"/api/2.0/lakeview/dashboards/{o['resource_id']}")
+            if reads_this_schema(dash.get("serialized_dashboard") or "{}"):
+                rest("DELETE", f"/api/2.0/lakeview/dashboards/{o['resource_id']}")
+                trashed.add(o["resource_id"])
+                print(f"  ✓ dashboard {o['path']} trashed (reads {CATALOG}.{SCHEMA})")
+        except Exception as e:
+            print(f"  ⚠️ dashboard {o['path']}: {str(e).splitlines()[0][:150]}")
     for folder in (W2_FOLDER, os.path.dirname(W2_FOLDER)):  # only if empty: they may hold the user's own files
         try:
             if not rest("GET", "/api/2.0/workspace/list", query={"path": folder}).get("objects"):
