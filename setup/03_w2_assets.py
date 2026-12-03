@@ -9,7 +9,7 @@
 # MAGIC | step | What exists afterwards (cumulative) | Knowledge it carries |
 # MAGIC |---|---|---|
 # MAGIC | `base` | `ref_retention_offers` (3 rows); technical comments only; nothing certified | none: the starting point |
-# MAGIC | `1` | + data-semantics comments, 5 tables certified | what the columns *mean* (no business rule) |
+# MAGIC | `1` | + data-semantics comments, 5 tables certified (needs data-steward rights: skipped with a ⚠️ otherwise, the facilitator demonstrates it) | what the columns *mean* (no business rule) |
 # MAGIC | `2` | + metric view `mv_customer_value` | how *revenue at stake* is computed |
 # MAGIC | `3` | + AI/BI dashboard **Retention cockpit – &lt;login&gt;** (published, only you) | how the retention team *looks* at it |
 # MAGIC | `4` / `all` | + Genie Agent **Retention Analyst – &lt;login&gt;** (not shared) | the retention playbook: at-risk rule, offer policy |
@@ -53,6 +53,10 @@ DASHBOARD = f"Retention cockpit – {LOGIN}"
 AGENT = f"Retention Analyst – {LOGIN}"
 MARKER = f"[energy_w2 {CATALOG}.{SCHEMA}]"           # in the agent description: how teardown finds it
 CERT_TAG = "system.certification_status"
+# Setting / removing this tag needs data-steward rights on the system.certification_status tag policy. Students do
+# not have them: certification is then skipped (the facilitator demonstrates it) and every other step goes on.
+CERT_SKIP_MSG = "certification skipped: needs data-steward rights on system.certification_status (facilitator demo)"
+CERT_SKIPPED = False
 
 
 def q(name: str) -> str:
@@ -195,6 +199,22 @@ def comment_column(table: str, column: str, text) -> None:
     spark.sql(f"ALTER TABLE {q(table)} ALTER COLUMN `{column}` COMMENT {sql_str(text or '')}")
 
 
+def tag_best_effort(statement: str) -> bool:
+    """Run a certification tag statement; on a tag-policy refusal, skip certification for the rest of the run."""
+    global CERT_SKIPPED
+    if CERT_SKIPPED:
+        return False
+    try:
+        spark.sql(statement)
+        return True
+    except Exception as e:
+        if "PERMISSION_DENIED" not in str(e) and "not authorized" not in str(e).lower():
+            raise
+        CERT_SKIPPED = True
+        print(f"  ⚠️ {CERT_SKIP_MSG}")
+        return False
+
+
 def reset_metadata() -> None:
     for table, text in TECH_COMMENTS.items():
         spark.sql(f"COMMENT ON TABLE {q(table)} IS {sql_str(text)}")
@@ -209,7 +229,7 @@ def reset_metadata() -> None:
     tagged = spark.sql(f"""SELECT table_name FROM `{CATALOG}`.information_schema.table_tags
                            WHERE schema_name = {sql_str(SCHEMA)} AND tag_name = {sql_str(CERT_TAG)}""").collect()
     for r in tagged:
-        spark.sql(f"ALTER TABLE {q(r.table_name)} UNSET TAGS ({sql_str(CERT_TAG)})")
+        tag_best_effort(f"ALTER TABLE {q(r.table_name)} UNSET TAGS ({sql_str(CERT_TAG)})")
 
 
 reset_metadata()
@@ -255,10 +275,10 @@ if STEP >= 1:
         spark.sql(f"COMMENT ON TABLE {q(table)} IS {sql_str(text)}")
     for (table, column), text in COLUMN_COMMENTS_1.items():
         comment_column(table, column, text)
-    for table in CERTIFIED:
-        spark.sql(f"ALTER TABLE {q(table)} SET TAGS ({sql_str(CERT_TAG)} = 'certified')")
+    n_cert = sum(tag_best_effort(f"ALTER TABLE {q(table)} SET TAGS ({sql_str(CERT_TAG)} = 'certified')")
+                 for table in CERTIFIED)
     print(f"✓ step 1: {len(TABLE_COMMENTS_1)} table + {len(COLUMN_COMMENTS_1)} column comments · "
-          f"{len(CERTIFIED)} tables certified")
+          + (f"{n_cert} tables certified" if not CERT_SKIPPED else CERT_SKIP_MSG))
 
 # COMMAND ----------
 
@@ -585,8 +605,8 @@ print("""Steps 5–6 are account-level: the facilitator does them once, in the U
 CHECKS = []
 
 
-def check(what, ok, detail=""):
-    CHECKS.append((what, "✅" if ok else "❌", str(detail)))
+def check(what, ok, detail="", warn=False):
+    CHECKS.append((what, "✅" if ok else ("⚠️" if warn else "❌"), str(detail)))
 
 
 tables_now = {t.name: (t.table_type.value if t.table_type else "") for t in
@@ -594,7 +614,10 @@ tables_now = {t.name: (t.table_type.value if t.table_type else "") for t in
 check(f"{REF} has 3 rows", spark.table(q(REF)).count() == 3)
 certified = {r.table_name for r in spark.sql(f"""SELECT table_name FROM `{CATALOG}`.information_schema.table_tags
     WHERE schema_name = {sql_str(SCHEMA)} AND tag_name = {sql_str(CERT_TAG)} AND tag_value = 'certified'""").collect()}
-check("certified tables", certified == (set(CERTIFIED) if STEP >= 1 else set()), sorted(certified) or "none")
+if CERT_SKIPPED:  # not an error: students cannot certify; the facilitator shows it
+    check("certified tables", False, f"{CERT_SKIP_MSG} · now: {sorted(certified) or 'none'}", warn=True)
+else:
+    check("certified tables", certified == (set(CERTIFIED) if STEP >= 1 else set()), sorted(certified) or "none")
 
 comments = spark.sql(f"""
     SELECT table_name, NULL AS column_name, comment FROM `{CATALOG}`.information_schema.tables
@@ -630,7 +653,9 @@ else:
 for c in CHECKS:
     print(f"{c[1]} {c[0]}: {c[2]}")
 failed = [c for c in CHECKS if c[1] == "❌"]
-SUMMARY = f"{CATALOG}.{SCHEMA} at step {_step}: ✅ {len(CHECKS) - len(failed)} · ❌ {len(failed)}"
+warned = [c for c in CHECKS if c[1] == "⚠️"]
+SUMMARY = (f"{CATALOG}.{SCHEMA} at step {_step}: ✅ {len(CHECKS) - len(failed) - len(warned)} · ⚠️ {len(warned)} · "
+           f"❌ {len(failed)}" + (" · certification skipped (needs data-steward rights)" if CERT_SKIPPED else ""))
 print(SUMMARY)
 if failed:
     raise AssertionError(SUMMARY)
@@ -638,4 +663,5 @@ if failed:
 # COMMAND ----------
 
 dbutils.notebook.exit(json.dumps({"catalog": CATALOG, "schema": SCHEMA, "step": _step, "summary": SUMMARY,
+                                  "certification": "skipped" if CERT_SKIPPED else ("done" if STEP >= 1 else "none"),
                                   "checks": [list(c) for c in CHECKS], "folder": FOLDER}, ensure_ascii=False))
