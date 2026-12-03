@@ -1,129 +1,89 @@
-# Workshop 2: Metric Views, AI/BI and Genie (start here)
+# Workshop 2: Teach Genie One your business (start here)
 
-Workshop 2 builds on the tables and the model that Workshop 1 produces. You can play it **after Workshop 1** or
-**on its own**: a fast-forward notebook builds the same outputs in about 4 minutes. Either way, finish this page
-with `setup/02_validate_contract` showing no ❌. Then your schema satisfies [`DATA_CONTRACT.md`](../DATA_CONTRACT.md),
-and the Workshop 2 exercises will run on it.
+Monday morning, the Head of Retention opens **Genie One** and asks one question: *who are our at-risk customers, how
+much annual revenue is at stake in each region, and what should we offer them?* On the bare Workshop 1 tables, Genie
+One answers confidently and wrongly. It has no idea what "at risk" means at your company, so it invents a definition
+(a churn score, about 904 customers), invents a revenue formula and has nothing to say about offers. Over about two
+hours you put that knowledge into the platform, one asset at a time: comments, a metric view, a Genie Agent, a
+dashboard, a domain and Pages. After each step you ask the **same question again** and watch the answer move to the
+company's real numbers (about 88 customers and €305k a year on the reference data). The last step opens the
+**ontology** behind the answer and shows which asset taught Genie One which piece.
+
+The step-by-step instructions, copy-paste payloads and the scorecard are in the **energy-workshops** App
+(Workshop 2 track). This page is the overview, the setup and the catch-up.
 
 Placeholders: `<CATALOG>` is the workshop catalog (default `retail_energy_workshops`), `<SCHEMA>` is your schema
-(default `energy_<your login>`, for example `energy_ab1234`). The notebooks fill both in as widgets for you.
+(default `energy_<your login>`, for example `energy_ab1234`), `<login>` is the part of your e-mail before `@`. The
+notebooks fill catalog and schema in as widgets for you.
 
 ## Before you start
 
-- You can open the workspace and attach a notebook to **Serverless**.
-- You have the repo as a **Git folder** in your home: **+ New → More → Git folder**, paste the repo URL. This gives you
-  `/Workspace/Users/<you>/retail-energy-workshops/`. If you already cloned it for Workshop 1, click **Pull**.
-- You can use the workshop catalog (`USE CATALOG` + `CREATE SCHEMA`). The facilitator sets this up. If the first
-  notebook says the catalog is not visible, ask them.
+- **Your schema satisfies the Workshop 1 contract.** Pick one entry path (both end with no ❌):
 
-## Pick your entry path
+  | You… | Entry path | Time |
+  |---|---|---|
+  | finished Workshop 1 in your schema | **A · validate**: open `setup/02_validate_contract`, **Run all** | ≈ 2 min |
+  | did not do Workshop 1, or want a clean start | **B · load + fast-forward**: `setup/00_load_raw_data` (mode `load`), then `setup/01_fast_forward_to_w2` (`topic_mode = ai`) | ≈ 6 min |
 
-| You… | Path | Time |
-|---|---|---|
-| finished Workshop 1 in your schema | **A · validate** | ≈ 2 min |
-| did not do Workshop 1, or want a clean start | **B · load + fast-forward** | ≈ 6 min |
-| are in a room where the facilitator prepared a shared schema | **Room option**: read-only, nothing to run | 0 min |
+  Then run `setup/03_w2_assets` with **Build up to step** = `base`. It adds the offers table `ref_retention_offers` and
+  resets the metadata, so entry A and entry B start Workshop 2 from the same place.
+- **A SQL warehouse.** Genie One, the metric view, the dashboard and the agent run on the workshop SQL warehouse. You
+  need `CAN USE` on it. If Genie One says it has no warehouse, ask the facilitator.
+- **Genie One.** Open it from the workspace (`<WORKSPACE_URL>/one`) and check that you can start a chat.
+- **The repo as a Git folder** in your home (**+ New → More → Git folder**, paste the repo URL, or **Pull** if you
+  cloned it for Workshop 1). Create everything you build (dashboard, agent, queries) **outside** the Git folder.
 
-### A · After Workshop 1: validate
+## The two golden rules
 
-1. Open `setup/02_validate_contract` in your Git folder, keep the default widgets (or set the catalog and schema
-   you used in Workshop 1), then **Run all**.
-2. Read the table at the end:
-   - **✅** the object is as the contract requires.
-   - **⚠️** allowed, but worth a look. Examples: an extra column, `last_interaction_date` stored as a `DATE`,
-     "Peak Heavy" far from ≈ 4,468 customers.
-   - **❌** Workshop 2 cannot rely on this object yet. The `detail` column says what is wrong and which Workshop 1
-     exercise produces it.
-3. Fix the ❌ rows in Workshop 1 (or with the SQL fallbacks in `workshop-1-designer-genie-code/solutions/`), then
-   re-run the validator.
+1. **A new chat for every question.** Genie One remembers your earlier conversations. If you continue a chat, or drop
+   the first sentence, it anchors on its first answer and ignores what you added since.
+2. **Always the same scope**, pasted in full: "the data and assets of `<CATALOG>.<SCHEMA>`". Without it, Genie One
+   searches everything you can read, including other teams' real data, and your answer depends on what else is in the
+   account.
 
-Out of time? Run `setup/01_fast_forward_to_w2` on the same schema (path B, step 3). It **replaces** your
-Workshop 1 tables and registers a new model version with the alias `champion`. Your Designer file and your
-pipeline are not touched.
+The text to paste, unchanged, at every re-ask (the App fills in your catalog and schema):
 
-### B · Fresh start: load + fast-forward
+```text
+Start from scratch and do not reuse my earlier conversations. Look only at the data and assets of <CATALOG>.<SCHEMA> (tables, metric views, dashboards and Genie agents built on it): who are our at-risk customers, how much annual revenue is at stake in each region, and what retention offer should we make to each of them?
+```
 
-1. Open `setup/00_load_raw_data`, keep `mode = load`, then **Run all** (≈ 2 min). It creates your schema, the
-   `raw_data` volume (one subfolder per file) and the 5 `raw_*` tables. It stops early if the schema name already
-   belongs to someone else. In that case, pick another name in the `schema` widget and use it in every notebook.
-2. Check that the last cell says **✅ Ready**.
-3. Open `setup/01_fast_forward_to_w2`, same catalog and schema, `topic_mode = ai`, then **Run all** (≈ 4 min). The
-   first cells install MLflow (about a minute). Then it builds every Workshop 1 output: the energy profile, the
-   message topics (`ai_classify` on the 80 distinct messages), the latest topic per customer, a K-Means model
-   registered in Unity Catalog, and the classifications.
-4. Its last cell runs `02_validate_contract` and fails if any check is ❌. No error means you are ready.
+## The steps (≈ 2 h)
 
-If `ai_classify` is unavailable or rate-limited (the notebook retries for about 5 minutes), re-run step 3 with
-`topic_mode = deterministic`. It maps each message's `interaction.category` to one of the 5 topic labels: same
-tables, no AI call.
+| # | Min | Step | You add | What Genie One does next time |
+|---|---|---|---|---|
+| 0 | 10 | **Baseline** | nothing: ask, then read the steps of the answer and its sources | uses the churn score: ≈ 904 customers, confident and wrong |
+| 1 | 15 | **Comments** | table and column comments that say what the data *means* (Catalog Explorer, *AI generate* then edit); the facilitator demonstrates certification | stops using the churn score, but still invents a definition (a different one each time) |
+| 2 | 15 | **Metric view** | `mv_customer_value`: the governed measure `revenue_at_stake_eur` and its synonyms ("revenue at risk", "money on the table") | uses the governed revenue formula (after a few minutes), still no at-risk definition |
+| 3 | 15 | **Genie Agent** | "Retention Analyst – `<login>`": the retention team's at-risk rule, offer policy and two trusted SQL examples; test it directly | the agent itself answers right: ≈ 88 customers, ≈ €305k, the offer |
+| 4 | 15 | **Dashboard** | "Retention cockpit – `<login>`" on the metric view, with *Ask Genie* (meanwhile Genie One indexes your agent) | no change: a walk-through |
+| 5 | 5 | **Re-ask** | nothing: new chat, same text | **delegates to your agent** (a call to Retention Analyst in the steps of the answer) → ≈ 88, ≈ €305k, the offer |
+| 6 | 10 | **Domain** (facilitator) | domain "Customer Retention" in Discover, grouping the official assets | no change: organisation |
+| 7 | 15 | **Pages** (if enabled) | drafts "At-risk customer", "Revenue at stake", "Retention offer policy" | the company definitions become citable sources |
+| 8 | 10 | **Ontology** | nothing: open the citations and map each one to the asset that produced it, then ask an *unseen* question | — |
 
-### Room option: one shared, read-only schema
+**Pages depend on an account preview.** Knowledge Pages must be enabled for the account by an account admin. If
+step 7 shows "Knowledge pages are not enabled for this account", follow the facilitator's explanation and go on to
+step 8. Published Pages reach every Genie One user of the account, so attendees keep theirs as drafts; the facilitator
+publishes one official set and unpublishes it after the session.
 
-For a room where attendees should not wait on setup, the facilitator fast-forwards **once** into a schema they
-own, `energy_room`, and grants read access. Attendees read from it and create their Workshop 2 objects (metric
-views, dashboards, Genie agents) in **their own** schema. They never write to `energy_room`.
+### Score each answer
 
-Facilitator, before the session:
+After each ask, tick the scorecard in the App:
 
-1. Run `setup/00_load_raw_data` with `schema = energy_room` (mode `load`), then `setup/01_fast_forward_to_w2` with
-   `schema = energy_room`. All checks should be ✅.
-2. Grant read access to `account users`, the group the catalog grant uses:
+| Criterion | Right when… |
+|---|---|
+| definition | the at-risk rule used is **Peak Heavy ∧ flat tariff ∧ ever disputed a bill**, never `churn_risk_score`, `target_profile` or the latest message only |
+| count | the number of at-risk customers equals your truth (≈ 88 on the reference data) |
+| revenue | the annual revenue at stake equals your truth (≈ €305,402 a year), from the governed measure |
+| offer | each at-risk customer gets the offer of their segment from `ref_retention_offers` (Peak Heavy → *Offre Heures Creuses Plus*, PLAN-06) |
+| delegated | from step 5: the steps of the answer show a call to your Retention Analyst agent |
 
-   ```sql
-   GRANT USE SCHEMA, SELECT, EXECUTE, READ VOLUME ON SCHEMA <CATALOG>.energy_room TO `account users`;
-   ```
-
-   `SELECT` covers the tables, `EXECUTE` the model, `READ VOLUME` the raw files.
-3. Tell attendees to set `<SCHEMA>` to `energy_room` wherever a Workshop 2 step **reads** data, and to keep their own
-   schema for everything they **create**. If they only want to check the room schema, attendees can run
-   `02_validate_contract` with `schema = energy_room`. It only reads.
-
-## What Workshop 2 can rely on
-
-All objects are in `<CATALOG>.<SCHEMA>`. Row counts are exact for the shipped data. Full column lists and rules:
-[`DATA_CONTRACT.md`](../DATA_CONTRACT.md).
-
-| Object | Rows | Grain and key columns |
-|---|---|---|
-| `raw_customers` | 10,000 | one row per customer: `customer_id`, `first_name`, `last_name`, `region`, `tariff_plan_id`, `signup_date`, `anomaly_flag`, `churn_risk_score`… |
-| `raw_consumption` | 3,650,000 | one daily reading per customer, calendar year 2025: `customer_id`, `timestamp`, `kwh_consumed` |
-| `raw_billing` | 120,000 | one bill per customer per month: `billing_period`, `kwh_billed`, `peak_kwh`, `amount_eur`, `payment_status` |
-| `raw_tariff_plans` | 11 | `plan_id`, `name`, `peak_rate_eur_kwh`, `off_peak_rate_eur_kwh`, `plan_type` |
-| `raw_customer_interactions` | 30,000 | one contact: `customer_id`, `interaction_date`, `channel`, `raw_message`, structs `interaction`, `sentiment`, `details` |
-| `gold_customer_energy_profile` | 10,000 | one row per customer: 6 metrics (`avg_daily_kwh`, `peak_consumption_pct` 0–100, `weekend_ratio`, `seasonal_ratio`, `consumption_trend`, `payment_reliability_pct` 0–100), tariff columns, `is_flat_tariff` (1,006 customers) |
-| `silver_message_topics` | 80 | one row per distinct `raw_message` → `topic` (7 messages are `billing dispute`) |
-| `gold_customer_topics` | 9,250 | each contacted customer's **latest** interaction: `raw_message`, `last_interaction_date`, `topic` (750 customers were never contacted) |
-| `gold_customer_classifications` | 10,000 | `customer_id`, `cluster_id`, `consumption_profile` (Peak Heavy, Seasonal Spiker, Green Saver), tariff pass-through |
-| model `consumption_classifier` | | Unity Catalog model, alias `champion`: K-Means on 5 of the metrics (not `weekend_ratio`). Its description is the JSON map from cluster id to label. Peak Heavy ≈ 4,468 customers |
-
-Topic labels, exact text: `billing dispute`, `service outage`, `tariff inquiry`, `meter issue`, `general feedback`.
-
-Joins Workshop 2 can use:
-
-- `customer_id` links every customer-level table, and the facts `raw_consumption`, `raw_billing` and
-  `raw_customer_interactions`.
-- `raw_customer_interactions.raw_message = silver_message_topics.raw_message` puts a topic on **every** interaction.
-- `raw_customers.tariff_plan_id = raw_tariff_plans.plan_id`.
-
-Do not count on:
-
-- **the exact topic of a message.** `ai_classify` can label a borderline message differently from one run, or one
-  attendee, to the next. Counts based on topics are "≈". The validator checks labels and consistency, not which
-  label a message gets.
-- **how `gold_customer_classifications` was built.** After Workshop 1 it can be a pipeline-managed table. After the
-  fast-forward it is a plain Delta table with the same columns. There is no inference pipeline in path B.
-- **`target_profile`** in `raw_customers`. It is the data generator's ground truth: use it to check results, never
-  as a feature or a dimension in a dashboard.
-
-### The retention call list (computed live)
-
-The question both workshops end on: which **Peak Heavy** customers on a **flat tariff** have complained about their
-bill? The adopted definition is **(b) ever disputed** (at least one interaction with `topic = 'billing dispute'`).
-**(a) latest disputed** (their latest interaction) is the variant.
+Your truth is the Workshop 1 graduation query on your own schema. `setup/02_validate_contract` prints it in its ℹ️
+rows, or run it yourself:
 
 ```sql
-SELECT p.customer_id, p.first_name, p.last_name, p.region, p.plan_name,
-       ROUND(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh, 0) AS annual_revenue_at_stake_eur
+SELECT p.region, COUNT(*) AS at_risk_customers,
+       ROUND(SUM(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh), 0) AS annual_revenue_at_stake_eur
 FROM <CATALOG>.<SCHEMA>.gold_customer_classifications k
 JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = k.customer_id
 WHERE k.consumption_profile = 'Peak Heavy'
@@ -132,27 +92,75 @@ WHERE k.consumption_profile = 'Peak Heavy'
                         FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
                         JOIN <CATALOG>.<SCHEMA>.silver_message_topics s ON s.raw_message = i.raw_message
                         WHERE s.topic = 'billing dispute')
+GROUP BY ROLLUP(p.region)
 ORDER BY annual_revenue_at_stake_eur DESC;
 ```
 
-For the variant (a), replace the `IN (…)` subquery with
-`(SELECT customer_id FROM <CATALOG>.<SCHEMA>.gold_customer_topics WHERE topic = 'billing dispute')`.
+The row with an empty region is the total. Your numbers can differ a little from the reference ones: they depend on
+your own model and AI labels.
 
-Expect about **86 customers and €303k a year** for (b), and about **18 customers and €53k** for (a). These figures
-are a proxy computed from the raw files, so your own result can differ a little with the labels `ai_classify`
-gives. `02_validate_contract` prints your numbers in its ℹ️ rows.
+## Catch-up: `setup/03_w2_assets`
 
-## Reset
+Late, or one step broke? `setup/03_w2_assets` builds your schema **exactly** at a given step. It resets the metadata,
+builds every asset up to that step, and removes the later-step assets *it created* (never anything you built yourself
+in the UI). Re-running it is safe. Attach to **Serverless**, set **Build up to step**, then **Run all** (1–2 minutes).
 
-`setup/00_load_raw_data` has two clean-up modes. Both touch only your own objects:
+The notebook numbers its steps by asset, so its numbers 3 and 4 are swapped compared with the App:
 
-- `mode = teardown_w1` removes the Workshop 1 outputs: tier-1 tables, the inference pipeline, the model, the MLflow
-  runs of this schema. It keeps the raw data, so you can redo Workshop 1 or the fast-forward right away.
-- `mode = teardown_all`, with your schema name typed in the `confirm` widget, drops the whole schema.
+| To be ready for App step… | Build up to step | What it builds |
+|---|---|---|
+| 0 · Baseline | `base` | `ref_retention_offers`, technical comments only, nothing certified |
+| 1 · Comments done | `1` | + the data-semantics comments (and certification, see below) |
+| 2 · Metric view done | `2` | + `mv_customer_value` |
+| 4 · Dashboard done (without the agent) | `3` | + "Retention cockpit – `<login>`", published, visible to you only |
+| 3 or 5 · Agent done | `4` (or `all`) | + "Retention Analyst – `<login>`", not shared |
+| 6–8 | — | domain and Pages are account-level: done in the UI (the notebook prints the facilitator's instructions) |
 
-Delete your visual data prep `energy_customer_360` from the workspace UI yourself.
+- **Certification is skipped for students.** Certifying a table needs data-steward rights on the
+  `system.certification_status` tag policy. Without them the notebook prints
+  `certification skipped: needs data-steward rights on system.certification_status (facilitator demo)`,
+  shows one ⚠️ and builds everything else. That ⚠️ is expected.
+- **Give the agent time.** Genie One needs 15–20 minutes to index a new agent before it can delegate to it at step 5.
+  If you catch up late, build `step = 4` first and read steps 2–4 in the App while it is indexed. Facilitators build
+  their demo schema at `step = 4` at least 20 minutes before step 5.
+- The notebook ends with a self-check (no ❌ expected), including a check that no comment carries a business rule: in
+  this workshop, the at-risk rule belongs to the agent and the Pages, the revenue formula to the metric view.
 
-## Exercises
+## What Workshop 2 builds on
 
-Coming soon: Metric Views · AI/BI dashboards · Genie Agent · Domains · Pages · Ontology. They will be added to this
-folder and to the Workshop 2 track of the `energy-workshops` App.
+All objects are in `<CATALOG>.<SCHEMA>`. Row counts are exact for the shipped data; full rules in
+[`DATA_CONTRACT.md`](../DATA_CONTRACT.md).
+
+| Object | Rows | Content |
+|---|---|---|
+| `raw_customers`, `raw_consumption`, `raw_billing`, `raw_tariff_plans`, `raw_customer_interactions` | 10,000 · 3,650,000 · 120,000 · 11 · 30,000 | the 5 raw files as typed tables |
+| `gold_customer_energy_profile` | 10,000 | one row per customer: consumption and billing metrics, tariff, `is_flat_tariff` |
+| `silver_message_topics` | 80 | topic of each distinct message (7 are `billing dispute`) |
+| `gold_customer_topics` | 9,250 | each contacted customer's latest interaction and its topic |
+| `gold_customer_classifications` | 10,000 | `consumption_profile` (Peak Heavy, Seasonal Spiker, Green Saver) from the K-Means model, tariff pass-through |
+| model `consumption_classifier` | | Unity Catalog model, alias `champion`; its description maps cluster ids to labels |
+| `ref_retention_offers` (Workshop 2) | 3 | one retention offer per segment |
+| `mv_customer_value` (Workshop 2, step 2) | | metric view: `customers`, `revenue_at_stake_eur`; dimensions region, segment, plan, flat tariff, disputed a bill |
+
+Do not use `raw_customers.target_profile` (the data generator's ground truth) or `churn_risk_score` (a synthetic
+score) for analysis. Spotting that Genie One uses them at step 0 is part of the exercise.
+
+## Facilitator: shared demo schema
+
+Every attendee needs their **own** schema: from step 1 on, they write comments and create assets on their own tables.
+A facilitator-owned schema (for example `energy_room`, built with entry B and `setup/03_w2_assets` `step = 4`, with
+`SELECT` granted to attendees) is useful as the demo and as a reference to compare with. Attendees read it but never
+write to it.
+
+## Clean up
+
+`setup/00_load_raw_data` has two clean-up modes, and both touch only your own objects:
+
+- `mode = teardown_w1` removes the Workshop 1 outputs **and the Workshop 2 assets built on them**: the metric view
+  `mv_customer_value`, `ref_retention_offers`, the "Retention cockpit" dashboard and the "Retention Analyst" agent.
+  The raw data stays, so you can start again with entry B.
+- `mode = teardown_all`, with your schema name typed in the `confirm` widget, drops the whole schema and removes the
+  same dashboard and agent.
+
+Remove yourself what lives outside your schema: your Page drafts, your Genie One chats if you want, and the visual data
+prep `energy_customer_360` from Workshop 1.
