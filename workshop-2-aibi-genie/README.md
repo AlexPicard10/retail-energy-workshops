@@ -105,24 +105,24 @@ Late, or one step broke? `setup/03_w2_assets` builds your schema **exactly** at 
 builds every asset up to that step, and removes the later-step assets *it created* (never anything you built yourself
 in the UI). Re-running it is safe. Attach to **Serverless**, set **Build up to step**, then **Run all** (1–2 minutes).
 
-The notebook numbers its steps by asset, so its numbers 3 and 4 are swapped compared with the App:
+The notebook uses the same step numbers as the App. Pick the step you have just finished:
 
-| To be ready for App step… | Build up to step | What it builds |
-|---|---|---|
-| 0 · Baseline | `base` | `ref_retention_offers`, technical comments only, nothing certified |
-| 1 · Comments done | `1` | + the data-semantics comments (and certification, see below) |
-| 2 · Metric view done | `2` | + `mv_customer_value` |
-| 4 · Dashboard done (without the agent) | `3` | + "Retention cockpit – `<login>`", published, visible to you only |
-| 3 or 5 · Agent done | `4` (or `all`) | + "Retention Analyst – `<login>`", not shared |
-| 6–8 | — | domain and Pages are account-level: done in the UI (the notebook prints the facilitator's instructions) |
+| Build up to step | What exists afterwards (cumulative) |
+|---|---|
+| `base` | `ref_retention_offers`, technical comments only, nothing certified: ready for step 0 |
+| `1 · comments` | + the data-semantics comments (and certification, see below) |
+| `2 · metric view` | + `mv_customer_value` |
+| `3 · agent` | + "Retention Analyst – `<login>`", not shared |
+| `4 · dashboard` or `all` | + "Retention cockpit – `<login>`", published, visible to you only: ready for step 5 |
+| — | steps 6–8 add no schema asset: the domain and Pages are account-level (the notebook prints the facilitator's instructions) |
 
 - **Certification is skipped for students.** Certifying a table needs data-steward rights on the
   `system.certification_status` tag policy. Without them the notebook prints
   `certification skipped: needs data-steward rights on system.certification_status (facilitator demo)`,
   shows one ⚠️ and builds everything else. That ⚠️ is expected.
 - **Give the agent time.** Genie One needs 15–20 minutes to index a new agent before it can delegate to it at step 5.
-  If you catch up late, build `step = 4` first and read steps 2–4 in the App while it is indexed. Facilitators build
-  their demo schema at `step = 4` at least 20 minutes before step 5.
+  If you catch up late, build `3 · agent` first (it does not need the dashboard) and read steps 2–4 in the App while
+  it is indexed. Facilitators build their demo schema with `all` at least 20 minutes before step 5.
 - The notebook ends with a self-check (no ❌ expected), including a check that no comment carries a business rule: in
   this workshop, the at-risk rule belongs to the agent and the Pages, the revenue formula to the metric view.
 
@@ -148,7 +148,7 @@ score) for analysis. Spotting that Genie One uses them at step 0 is part of the 
 ## Facilitator: shared demo schema
 
 Every attendee needs their **own** schema: from step 1 on, they write comments and create assets on their own tables.
-A facilitator-owned schema (for example `energy_room`, built with entry B and `setup/03_w2_assets` `step = 4`, with
+A facilitator-owned schema (for example `energy_room`, built with entry B and `setup/03_w2_assets` `all`, with
 `SELECT` granted to attendees) is useful as the demo and as a reference to compare with. Attendees read it but never
 write to it.
 

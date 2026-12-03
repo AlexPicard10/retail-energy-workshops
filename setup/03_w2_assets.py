@@ -9,12 +9,13 @@
 # MAGIC | step | What exists afterwards (cumulative) | Knowledge it carries |
 # MAGIC |---|---|---|
 # MAGIC | `base` | `ref_retention_offers` (3 rows); technical comments only; nothing certified | none: the starting point |
-# MAGIC | `1` | + data-semantics comments, 5 tables certified (needs data-steward rights: skipped with a ⚠️ otherwise, the facilitator demonstrates it) | what the columns *mean* (no business rule) |
-# MAGIC | `2` | + metric view `mv_customer_value` | how *revenue at stake* is computed |
-# MAGIC | `3` | + AI/BI dashboard **Retention cockpit – &lt;login&gt;** (published, only you) | how the retention team *looks* at it |
-# MAGIC | `4` / `all` | + Genie Agent **Retention Analyst – &lt;login&gt;** (not shared) | the retention playbook: at-risk rule, offer policy |
+# MAGIC | `1 · comments` | + data-semantics comments, 5 tables certified (needs data-steward rights: skipped with a ⚠️ otherwise, the facilitator demonstrates it) | what the columns *mean* (no business rule) |
+# MAGIC | `2 · metric view` | + metric view `mv_customer_value` | how *revenue at stake* is computed |
+# MAGIC | `3 · agent` | + Genie Agent **Retention Analyst – &lt;login&gt;** (not shared) | the retention playbook: at-risk rule, offer policy |
+# MAGIC | `4 · dashboard` / `all` | + AI/BI dashboard **Retention cockpit – &lt;login&gt;** (published, only you) | how the retention team *looks* at it |
 # MAGIC
-# MAGIC Steps 5 (domain) and 6 (Pages) are account-level: the facilitator does them in the UI (instructions printed below).
+# MAGIC Step 5 (re-ask) adds nothing; steps 6 (domain) and 7 (Pages) are account-level: the facilitator does them in the UI
+# MAGIC (instructions printed below); step 8 (ontology) only inspects.
 # MAGIC
 # MAGIC **`step = k` leaves your schema exactly at step k**: it resets the metadata, rebuilds steps up to k, and removes
 # MAGIC the assets of later steps *that this notebook created* (never anything you built yourself). Re-running is safe.
@@ -32,13 +33,18 @@ _default_schema = "energy_" + _local
 
 dbutils.widgets.text("catalog", "retail_energy_workshops", "1. Catalog")
 dbutils.widgets.text("schema", _default_schema, "2. Schema (yours)")
-dbutils.widgets.dropdown("step", "all", ["base", "1", "2", "3", "4", "all"], "3. Build up to step")
+# Same numbering as the Workshop 2 steps in the App (PLAN_W2 §11). Bare digits (1–4) are accepted too, for jobs.
+STEPS = ["base", "1 · comments", "2 · metric view", "3 · agent", "4 · dashboard", "all"]
+dbutils.widgets.dropdown("step", "all", STEPS, "3. Build up to step")
 dbutils.widgets.text("warehouse_id", "", "4. SQL warehouse id (blank = auto)")
 
 CATALOG = dbutils.widgets.get("catalog").strip()
 SCHEMA = dbutils.widgets.get("schema").strip()
 _step = dbutils.widgets.get("step").strip()
-STEP = 0 if _step == "base" else 4 if _step == "all" else int(_step)
+_head = _step.split()[0] if _step else ""
+if _head not in ("base", "all", "0", "1", "2", "3", "4"):
+    raise ValueError(f"Widget 'step' = {_step!r}: use one of {STEPS} (or a bare digit 1–4).")
+STEP = 0 if _head in ("base", "0") else 4 if _head == "all" else int(_head)
 ME, LOGIN = _login, _local
 for _name, _value in (("catalog", CATALOG), ("schema", SCHEMA)):
     if not re.fullmatch(r"[A-Za-z0-9_]+", _value or ""):
@@ -145,13 +151,13 @@ def find_dashboard():
 
 
 AGENT_ID, TRASHED_AGENT = None, None  # the Genie spaces list is eventually consistent: remember what this run did
-if STEP < 4 and (sid := find_agent()):
+if STEP < 4 and (did := find_dashboard()):
+    rest("DELETE", f"/api/2.0/lakeview/dashboards/{did}")
+    print(f"  ✓ dashboard '{DASHBOARD}' trashed (step < 4)")
+if STEP < 3 and (sid := find_agent()):
     rest("DELETE", f"/api/2.0/genie/spaces/{sid}")
     TRASHED_AGENT = sid
-    print(f"  ✓ agent '{AGENT}' trashed (step < 4)")
-if STEP < 3 and (did := find_dashboard()):
-    rest("DELETE", f"/api/2.0/lakeview/dashboards/{did}")
-    print(f"  ✓ dashboard '{DASHBOARD}' trashed (step < 3)")
+    print(f"  ✓ agent '{AGENT}' trashed (step < 3)")
 if STEP < 2 and MV in EXISTING:
     spark.sql(f"DROP VIEW IF EXISTS {q(MV)}")
     print(f"  ✓ metric view {MV} dropped (step < 2)")
@@ -287,7 +293,7 @@ if STEP >= 1:
 # MAGIC
 # MAGIC One row per customer. The governed measure `revenue_at_stake_eur` (with the synonyms people actually use) and
 # MAGIC the dimensions to slice it. Deliberately **no at-risk measure or filter**: who is at risk is the retention team's
-# MAGIC rule (step 4) and the company definition (step 6).
+# MAGIC rule (step 3, the agent) and the company definition (step 7, the Pages).
 
 # COMMAND ----------
 
@@ -370,14 +376,111 @@ if STEP >= 2:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Step 3: AI/BI dashboard "Retention cockpit – &lt;login&gt;"
+# MAGIC ## Step 3: Genie Agent "Retention Analyst – &lt;login&gt;"
+# MAGIC
+# MAGIC The retention team's playbook: who is at risk, what to offer, which measure is the revenue at stake, and two
+# MAGIC trusted SQL examples. Not shared with anyone.
+
+# COMMAND ----------
+
+AT_RISK_WHERE = "consumption_profile = 'Peak Heavy' AND is_flat_tariff AND has_disputed_bill"
+
+
+def gid(key: str) -> str:  # stable 32-hex ids, so re-runs send the same payload
+    return uuid.uuid5(uuid.NAMESPACE_URL, f"energy_w2/{CATALOG}.{SCHEMA}/{key}").hex
+
+
+AT_RISK_SQL = f"""SELECT k.customer_id, p.first_name, p.last_name, p.region, k.plan_name,
+       ROUND(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh, 0) AS annual_revenue_at_stake_eur,
+       o.offer_name, o.action
+FROM {fq('gold_customer_classifications')} k
+JOIN {fq('gold_customer_energy_profile')} p ON p.customer_id = k.customer_id
+JOIN {fq(REF)} o ON o.consumption_profile = k.consumption_profile
+WHERE k.consumption_profile = 'Peak Heavy'
+  AND k.is_flat_tariff
+  AND k.customer_id IN (SELECT i.customer_id
+                        FROM {fq('raw_customer_interactions')} i
+                        JOIN {fq('silver_message_topics')} s ON s.raw_message = i.raw_message
+                        WHERE s.topic = 'billing dispute')
+ORDER BY annual_revenue_at_stake_eur DESC"""
+BY_REGION_SQL = f"""SELECT region,
+       MEASURE(customers) AS at_risk_customers,
+       ROUND(MEASURE(revenue_at_stake_eur), 0) AS annual_revenue_at_stake_eur
+FROM {fq(MV)}
+WHERE {AT_RISK_WHERE}
+GROUP BY region
+ORDER BY annual_revenue_at_stake_eur DESC"""
+INSTRUCTIONS = [
+    "At-risk customer (retention team rule): consumption_profile = 'Peak Heavy' AND is_flat_tariff = true AND the "
+    "customer has EVER disputed a bill, i.e. at least one interaction in raw_customer_interactions whose raw_message "
+    "has topic 'billing dispute' in silver_message_topics (has_disputed_bill = true in mv_customer_value). Do not use "
+    "gold_customer_topics for this (latest interaction only). Never use raw_customers.churn_risk_score or "
+    "target_profile.\n",
+    "Revenue at stake = the measure revenue_at_stake_eur of the metric view mv_customer_value "
+    "(MEASURE(revenue_at_stake_eur)), in EUR per year. Do not compute it from bills.\n",
+    "Retention offer policy: each customer gets the offer of their segment, ref_retention_offers joined on "
+    "consumption_profile; give offer_name and action.\n",
+]  # the API joins the strings verbatim: each one ends with a newline
+SPACE = {
+    "version": 2,
+    "config": {"sample_questions": sorted([
+        {"id": gid("sq1"), "question": ["Who are our at-risk customers and what should we offer them?"]},
+        {"id": gid("sq2"), "question": ["How much annual revenue is at stake in each region?"]},
+    ], key=lambda x: x["id"])},
+    "data_sources": {
+        "tables": [{"identifier": fq(t)} for t in sorted(
+            ["gold_customer_classifications", "gold_customer_energy_profile", REF, "silver_message_topics",
+             "raw_customer_interactions"])],
+        "metric_views": [{"identifier": fq(MV)}],
+    },
+    "instructions": {
+        "text_instructions": [{"id": gid("ti"), "content": INSTRUCTIONS}],
+        "example_question_sqls": sorted([
+            {"id": gid("ex1"), "question": ["List the at-risk customers with their retention offer"],
+             "sql": [AT_RISK_SQL]},
+            {"id": gid("ex2"), "question": ["How many at-risk customers and how much revenue at stake by region?"],
+             "sql": [BY_REGION_SQL]},
+        ], key=lambda x: x["id"]),
+    },
+}
+
+if STEP >= 3:
+    for name, sql in (("at-risk list", AT_RISK_SQL), ("by region", BY_REGION_SQL)):
+        print(f"  example SQL '{name}': {spark.sql(sql).count()} rows")
+    rest("POST", "/api/2.0/workspace/mkdirs", body={"path": FOLDER})
+    desc = f"Retention playbook on {CATALOG}.{SCHEMA} (Workshop 2 step 3). {MARKER}"
+
+    def space_body(space):
+        return {"title": AGENT, "description": desc, "warehouse_id": WAREHOUSE_ID,
+                "serialized_space": json.dumps(space, ensure_ascii=False)}
+
+    def save(space):
+        sid = find_agent()
+        if sid:
+            rest("PATCH", f"/api/2.0/genie/spaces/{sid}", body=space_body(space))
+            return sid
+        return rest("POST", "/api/2.0/genie/spaces", body={**space_body(space), "parent_path": FOLDER})["space_id"]
+
+    try:
+        AGENT_ID = save(SPACE)
+    except Exception as e:  # API without a metric_views list: the metric view goes with the tables
+        print(f"  metric_views list refused ({str(e).splitlines()[0][:120]}); listing the metric view as a table")
+        alt = json.loads(json.dumps(SPACE))
+        alt["data_sources"]["tables"] = sorted(alt["data_sources"]["tables"] + alt["data_sources"].pop("metric_views"),
+                                               key=lambda t: t["identifier"])
+        AGENT_ID = save(alt)
+    print(f"✓ step 3: Genie Agent '{AGENT}' · {w.config.host}/genie/rooms/{AGENT_ID}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Step 4: AI/BI dashboard "Retention cockpit – &lt;login&gt;"
 # MAGIC
 # MAGIC Page 1 shows the retention team's view: customers who are Peak Heavy, on a flat tariff and disputed a bill, by
 # MAGIC region. Page 2 is the segment overview. Published for you only (nobody else is granted access).
 
 # COMMAND ----------
 
-AT_RISK_WHERE = "consumption_profile = 'Peak Heavy' AND is_flat_tariff AND has_disputed_bill"
 EUR = {"type": "number-currency", "currencyCode": "EUR", "abbreviation": "compact",
        "decimalPlaces": {"type": "max", "places": 1}}
 
@@ -470,7 +573,7 @@ DASHBOARD_JSON = {
         "widgetHeaderAlignment": "LEFT"}},
 }
 
-if STEP >= 3:
+if STEP >= 4:
     for ds in DASHBOARD_JSON["datasets"]:  # every dataset query must run before it goes into the dashboard
         n = spark.sql("".join(ds["queryLines"])).count()
         print(f"  dataset {ds['name']}: {n} rows")
@@ -484,116 +587,21 @@ if STEP >= 3:
         DASHBOARD_ID = rest("POST", "/api/2.0/lakeview/dashboards", body={**body, "parent_path": FOLDER})["dashboard_id"]
     rest("POST", f"/api/2.0/lakeview/dashboards/{DASHBOARD_ID}/published",
          body={"embed_credentials": False, "warehouse_id": WAREHOUSE_ID})
-    print(f"✓ step 3: dashboard '{DASHBOARD}' published · {w.config.host}/sql/dashboardsv3/{DASHBOARD_ID}/published")
+    print(f"✓ step 4: dashboard '{DASHBOARD}' published · {w.config.host}/sql/dashboardsv3/{DASHBOARD_ID}/published")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Step 4: Genie Agent "Retention Analyst – &lt;login&gt;"
-# MAGIC
-# MAGIC The retention team's playbook: who is at risk, what to offer, which measure is the revenue at stake, and two
-# MAGIC trusted SQL examples. Not shared with anyone.
+# MAGIC ## Steps 6 and 7 (facilitator, account-level)
 
 # COMMAND ----------
 
-def gid(key: str) -> str:  # stable 32-hex ids, so re-runs send the same payload
-    return uuid.uuid5(uuid.NAMESPACE_URL, f"energy_w2/{CATALOG}.{SCHEMA}/{key}").hex
-
-
-AT_RISK_SQL = f"""SELECT k.customer_id, p.first_name, p.last_name, p.region, k.plan_name,
-       ROUND(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh, 0) AS annual_revenue_at_stake_eur,
-       o.offer_name, o.action
-FROM {fq('gold_customer_classifications')} k
-JOIN {fq('gold_customer_energy_profile')} p ON p.customer_id = k.customer_id
-JOIN {fq(REF)} o ON o.consumption_profile = k.consumption_profile
-WHERE k.consumption_profile = 'Peak Heavy'
-  AND k.is_flat_tariff
-  AND k.customer_id IN (SELECT i.customer_id
-                        FROM {fq('raw_customer_interactions')} i
-                        JOIN {fq('silver_message_topics')} s ON s.raw_message = i.raw_message
-                        WHERE s.topic = 'billing dispute')
-ORDER BY annual_revenue_at_stake_eur DESC"""
-BY_REGION_SQL = f"""SELECT region,
-       MEASURE(customers) AS at_risk_customers,
-       ROUND(MEASURE(revenue_at_stake_eur), 0) AS annual_revenue_at_stake_eur
-FROM {fq(MV)}
-WHERE {AT_RISK_WHERE}
-GROUP BY region
-ORDER BY annual_revenue_at_stake_eur DESC"""
-INSTRUCTIONS = [
-    "At-risk customer (retention team rule): consumption_profile = 'Peak Heavy' AND is_flat_tariff = true AND the "
-    "customer has EVER disputed a bill, i.e. at least one interaction in raw_customer_interactions whose raw_message "
-    "has topic 'billing dispute' in silver_message_topics (has_disputed_bill = true in mv_customer_value). Do not use "
-    "gold_customer_topics for this (latest interaction only). Never use raw_customers.churn_risk_score or "
-    "target_profile.\n",
-    "Revenue at stake = the measure revenue_at_stake_eur of the metric view mv_customer_value "
-    "(MEASURE(revenue_at_stake_eur)), in EUR per year. Do not compute it from bills.\n",
-    "Retention offer policy: each customer gets the offer of their segment, ref_retention_offers joined on "
-    "consumption_profile; give offer_name and action.\n",
-]  # the API joins the strings verbatim: each one ends with a newline
-SPACE = {
-    "version": 2,
-    "config": {"sample_questions": sorted([
-        {"id": gid("sq1"), "question": ["Who are our at-risk customers and what should we offer them?"]},
-        {"id": gid("sq2"), "question": ["How much annual revenue is at stake in each region?"]},
-    ], key=lambda x: x["id"])},
-    "data_sources": {
-        "tables": [{"identifier": fq(t)} for t in sorted(
-            ["gold_customer_classifications", "gold_customer_energy_profile", REF, "silver_message_topics",
-             "raw_customer_interactions"])],
-        "metric_views": [{"identifier": fq(MV)}],
-    },
-    "instructions": {
-        "text_instructions": [{"id": gid("ti"), "content": INSTRUCTIONS}],
-        "example_question_sqls": sorted([
-            {"id": gid("ex1"), "question": ["List the at-risk customers with their retention offer"],
-             "sql": [AT_RISK_SQL]},
-            {"id": gid("ex2"), "question": ["How many at-risk customers and how much revenue at stake by region?"],
-             "sql": [BY_REGION_SQL]},
-        ], key=lambda x: x["id"]),
-    },
-}
-
-if STEP >= 4:
-    for name, sql in (("at-risk list", AT_RISK_SQL), ("by region", BY_REGION_SQL)):
-        print(f"  example SQL '{name}': {spark.sql(sql).count()} rows")
-    rest("POST", "/api/2.0/workspace/mkdirs", body={"path": FOLDER})
-    desc = f"Retention playbook on {CATALOG}.{SCHEMA} (Workshop 2 step 4). {MARKER}"
-
-    def space_body(space):
-        return {"title": AGENT, "description": desc, "warehouse_id": WAREHOUSE_ID,
-                "serialized_space": json.dumps(space, ensure_ascii=False)}
-
-    def save(space):
-        sid = find_agent()
-        if sid:
-            rest("PATCH", f"/api/2.0/genie/spaces/{sid}", body=space_body(space))
-            return sid
-        return rest("POST", "/api/2.0/genie/spaces", body={**space_body(space), "parent_path": FOLDER})["space_id"]
-
-    try:
-        AGENT_ID = save(SPACE)
-    except Exception as e:  # API without a metric_views list: the metric view goes with the tables
-        print(f"  metric_views list refused ({str(e).splitlines()[0][:120]}); listing the metric view as a table")
-        alt = json.loads(json.dumps(SPACE))
-        alt["data_sources"]["tables"] = sorted(alt["data_sources"]["tables"] + alt["data_sources"].pop("metric_views"),
-                                               key=lambda t: t["identifier"])
-        AGENT_ID = save(alt)
-    print(f"✓ step 4: Genie Agent '{AGENT}' · {w.config.host}/genie/rooms/{AGENT_ID}")
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Steps 5 and 6 (facilitator, account-level)
-
-# COMMAND ----------
-
-print("""Steps 5–6 are account-level: the facilitator does them once, in the UI.
-  5 · Domain "Customer Retention": Catalog Explorer → Discover → Domains → create the domain (needs MANAGE DISCOVER),
+print("""Steps 6–7 are account-level: the facilitator does them once, in the UI.
+  6 · Domain "Customer Retention": Catalog Explorer → Discover → Domains → create the domain (needs MANAGE DISCOVER),
       add the retention assets (the room schema's certified tables, mv_customer_value, the dashboard).
-  6 · Pages: attendees draft "At-risk customer", "Revenue at stake" and "Retention offer policy"; the facilitator
-      publishes one official set in the "Customer Retention" domain (published Pages reach every Genie One user of the
-      account: unpublish them after the event).""")
+  7 · Pages (if enabled on the account): attendees draft "At-risk customer", "Revenue at stake" and
+      "Retention offer policy"; the facilitator publishes one official set in the "Customer Retention" domain
+      (published Pages reach every Genie One user of the account: unpublish them after the event).""")
 
 # COMMAND ----------
 
@@ -642,8 +650,8 @@ if STEP >= 2 and MV in tables_now:
                   f"WHERE {AT_RISK_WHERE}").first()
     g = spark.sql(AT_RISK_SQL.replace("ORDER BY annual_revenue_at_stake_eur DESC", "")).count()
     check("metric view at-risk slice = graduation SQL", a.n == g, f"{a.n} customers · €{a.eur:,.0f}/yr (SQL: {g})")
-check(f"dashboard '{DASHBOARD}'", bool(find_dashboard()) == (STEP >= 3), "present" if find_dashboard() else "absent")
-if STEP >= 4:  # read it back by id: a space created seconds ago may not be listed yet
+check(f"dashboard '{DASHBOARD}'", bool(find_dashboard()) == (STEP >= 4), "present" if find_dashboard() else "absent")
+if STEP >= 3:  # read it back by id: a space created seconds ago may not be listed yet
     _sp = rest("GET", f"/api/2.0/genie/spaces/{AGENT_ID}")
     check(f"agent '{AGENT}'", _sp.get("title") == AGENT and MARKER in (_sp.get("description") or ""), "present")
 else:
