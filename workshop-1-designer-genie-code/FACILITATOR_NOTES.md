@@ -306,6 +306,13 @@ scorecard; open it with `?facilitator=1` for the talking points.
 - [ ] Each attendee's schema passes `setup/02_validate_contract` (entry A after Workshop 1, or entry B: load +
       fast-forward). Late arrivals: entry B takes about 8 minutes, start it while you introduce the workshop.
 - [ ] Attendees have **CAN USE** on the workshop SQL warehouse (Genie One, the agent and the dashboard all need one).
+- [ ] **Genie budget (D-7)**: Genie One and Genie Agents can be capped by an **account budget** (a Unity Gateway
+      budget on the tag `databricks-product = genie`, with **Block usage** and per-user thresholds; see the Databricks
+      docs on Genie budgets). Ask the account admin to check **account console → Usage → Budgets** for such a budget
+      and, if there is one, to add an **override for the attendee group** on the event day. Once blocked, a user gets
+      "You've reached your budget. Contact your admin to request a budget increase." Human users have a free monthly
+      allowance, service principals none; daily thresholds reset at 00:00 UTC. Measured: a service principal was
+      blocked after about 25 heavy questions.
 - [ ] **Pages**: are Knowledge Pages enabled on the account? They are a preview an account admin turns on
       (account console → Previews). Not enabled → step 7 becomes your explanation (see W5).
 - [ ] **Domain**: you hold MANAGE DISCOVER (account level) to create the "Customer Retention" domain in step 6.
@@ -334,6 +341,11 @@ scorecard; open it with `?facilitator=1` for the talking points.
 
 The order is deliberate: the agent (step 3) comes **before** the dashboard (step 4) so that Genie One has had about
 20 minutes to index it when people re-ask in step 5.
+
+**Keep the number of questions low.** Every re-ask is a heavy question for Genie One (10–25 internal steps). The
+flow needs 6–8 Genie One questions in total (steps 0, 1, 2, 5, 7 when Pages are on, 8 and the unseen question),
+plus the 2 test questions to the agent in step 3. Ask attendees not to add more: extra questions eat into the Genie
+budget (see W1) and leave them stuck before step 8.
 
 ## W3. The three traps (explain them at step 0)
 
@@ -399,16 +411,19 @@ the notebook only prints your instructions for them.
 | Genie One "has no warehouse" | CAN USE missing | grant it on the workshop warehouse |
 | `PERMISSION_DENIED` on certification | expected for students | your demo |
 | "Knowledge pages are not enabled for this account" | Pages preview off | step 7 = your explanation |
+| "You've reached your budget. Contact your admin to request a budget increase." | the account's Genie budget blocks this user (see W1) | the attendee pairs with a neighbour, or watches your screen, for the remaining re-asks. Do not send them to their Genie Agent instead: agents count against the same budget (tag `genie`) |
 
 ## W8. Cleanup
 
 Per attendee:
 
 1. `setup/00_load_raw_data` with `mode = teardown_w1` removes the Workshop 2 objects too: the metric view,
-   `ref_retention_offers`, the Genie Agent whose description carries `[energy_w2 <catalog>.<schema>]`, and the
-   "Retention cockpit" dashboard in `/Users/<user>/energy_w2/<schema>/`. `mode = teardown_all` drops the schema.
-2. An agent without the marker in its description, or a dashboard left outside that folder (still in the home
-   folder: not moved), is not found: delete it in the UI (**Move to trash**).
+   `ref_retention_offers`, the Genie Agent whose description carries `[energy_w2 <catalog>.<schema>]`, the
+   catch-up dashboard in `/Users/<user>/energy_w2/<schema>/`, and a "Retention cockpit…" dashboard built in the UI
+   anywhere in the attendee's home folder (up to 3 folders deep), only if one of its datasets reads this schema.
+   `mode = teardown_all` drops the schema.
+2. An agent without the marker in its description, or a dashboard renamed to something else, is not found: delete
+   it in the UI (**Move to trash**).
 3. Draft Pages: delete them (they are the attendee's own).
 
 Facilitator, after the event:
@@ -434,11 +449,10 @@ The App's labels below were checked in the UI. Re-check them the day before: the
       **Edit Common questions**), **Instructions** (**General Instructions**), **Examples** (**Add → Example query**:
       Instruction title + SQL). An agent built in the UI has **no folder**: teardown finds it by its name and the
       marker in its description.
-- [ ] **+ New → Dashboard** (step 4): created as "New Dashboard" + date in the home folder, renamed by its title;
-      **Data → Add SQL dataset** (the editor starts on another catalog: the App's SQL uses full names); **Publish**
-      with **Share data permission (default)**; **⋮ → File actions → Move** into `/Users/<user>/energy_w2/<schema>/`
-      (**Workspace → Create → Folder** if it does not exist); **View published** → **Genie Code** answers questions
-      about the dashboard.
+- [ ] **+ New → Dashboard** (step 4): created as "New Dashboard" + date in the home folder (it can stay there:
+      teardown finds it by its "Retention cockpit…" name and its datasets), renamed by its title; **Data → Add SQL
+      dataset** (the editor starts on another catalog: the App's SQL uses full names); **Publish** with **Share data
+      permission (default)**; **View published** → **Genie Code** answers questions about the dashboard.
 - [ ] Genie One (`/one`): how the answer shows its steps (search, assets opened, SQL, delegation to the agent).
 - [ ] **Discover** (step 6): **Create domain**, **View recommended domains**, **Browse by domain**. Attendees look
       only.
