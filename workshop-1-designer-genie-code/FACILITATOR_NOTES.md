@@ -1,6 +1,8 @@
-# Workshop 1 · Facilitator notes
+# Facilitator notes · Workshop 1 and Workshop 2
 
-Lakeflow Designer + Genie Code, about 2 hours, English. Attendees go from 5 raw files to a retention call list. The
+Workshop 2 has its own part at the end: [Workshop 2 · Teach Genie One your business](#workshop-2--teach-genie-one-your-business).
+
+**Workshop 1**: Lakeflow Designer + Genie Code, about 2 hours, English. Attendees go from 5 raw files to a retention call list. The
 step-by-step content lives in the `energy-workshops` App (and in `GUIDE.md`, generated from it). Open the App with
 `?facilitator=1` to see timings and talking points next to each exercise.
 
@@ -288,3 +290,136 @@ No-AI mapping (`ex3a_message_topics_no_ai.sql`, same as `setup/01_fast_forward_t
 `topic_mode = deterministic`): `billing_dispute` → billing dispute · `outage`, `voltage_quality` → service outage ·
 `tariff_change`, `contract_info`, `consumption_question` → tariff inquiry · `meter_issue`, `meter_installation`,
 `estimated_reading` → meter issue · everything else → general feedback.
+
+---
+
+# Workshop 2 · Teach Genie One your business
+
+About 2 hours, English. Attendees ask **Genie One** one business question ("who are our at-risk customers, how much
+annual revenue is at stake in each region, and what retention offer should we make to each of them?"), then add
+context to the platform one asset at a time and ask again after each step, in a **new chat** every time. The answer
+moves from a confident guess to the governed answer. The App's Workshop 2 track has every step, payload and the
+scorecard; open it with `?facilitator=1` for the talking points.
+
+## W1. Before the event
+
+- [ ] Each attendee's schema passes `setup/02_validate_contract` (entry A after Workshop 1, or entry B: load +
+      fast-forward). Late arrivals: entry B takes about 8 minutes, start it while you introduce the workshop.
+- [ ] Attendees have **CAN USE** on the workshop SQL warehouse (Genie One, the agent and the dashboard all need one).
+- [ ] **Pages**: are Knowledge Pages enabled on the account? They are a preview an account admin turns on
+      (account console → Previews). Not enabled → step 7 becomes your explanation (see W5).
+- [ ] **Domain**: you hold MANAGE DISCOVER (account level) to create the "Customer Retention" domain in step 6.
+- [ ] **Certification**: you hold data-steward rights on the `system.certification_status` tag policy, for the
+      step-1 demo. Attendees cannot certify.
+- [ ] **Rehearse with a fresh user** (no Genie One history). Genie One recalls your earlier conversations: a
+      rehearsal with your usual account is contaminated by everything you asked before.
+- [ ] Prepare your **demo schema at step 4 at least 20 minutes before step 5** (`setup/03_w2_assets`, `step = 4`), so
+      you can show the delegation on the projector even if attendees' agents are still being indexed.
+
+## W2. Timing (about 2 hours)
+
+| Clock | Step | Min | Watch out for |
+|---|---|---|---|
+| 0:00 | Start here: entry A (validate) or B (load + fast-forward) | 10 | B takes ≈ 8 min: start it first |
+| 0:10 | 0 · Baseline (`03_w2_assets` `step = base`, first ask) | 10 | everyone pastes the **whole** text in a **new** chat |
+| 0:20 | 1 · Comments (+ your certification demo) | 15 | meaning only, no business rule |
+| 0:35 | 2 · Metric view | 15 | ask only once it is a few minutes old |
+| 0:50 | 3 · Genie Agent, tested directly | 15 | **note the creation time**: indexing takes 15–20 min |
+| 1:05 | 4 · Dashboard (while the agent is indexed) | 15 | no Genie One effect: it is the product walk-through |
+| 1:20 | 5 · Re-ask | 5 | ≥ 20 min after step 3; no delegation yet → wait 5 min, new chat |
+| 1:25 | 6 · Domain (you) | 10 | account-level: attendees watch |
+| 1:35 | 7 · Pages (if enabled) or your explanation | 15 | drafts only; publishing is yours, once |
+| 1:50 | 8 · Ontology + unseen question | 10 | map each source to an asset |
+
+The order is deliberate: the agent (step 3) comes **before** the dashboard (step 4) so that Genie One has had about
+20 minutes to index it when people re-ask in step 5.
+
+## W3. The three traps (explain them at step 0)
+
+1. **Memory**: Genie One recalls your past conversations (no off switch). Every re-ask = a **new chat** + the first
+   sentence "Start from scratch and do not reuse my earlier conversations…". Otherwise the first answer anchors
+   every later one and the new asset is ignored.
+2. **Scope**: the question names "the data and assets of `<catalog>.<schema>`", never "the tables". Unscoped, Genie
+   One searched the whole account and answered from another team's real customer catalog. "The tables" made it
+   ignore the metric view and the agent.
+3. **Index lag**: a new metric view is found after a few minutes, a new Genie Agent after about 15–20 minutes.
+
+## W4. What to expect at each step (measured with a clean student-like user)
+
+| Step | Genie One's "at risk" | Customers · revenue | What changed |
+|---|---|---|---|
+| 0 baseline | `churn_risk_score ≥ 0.70` | ≈ 904 · ≈ €89M | nothing to go on: a confident guess; the offer is already right (`ref_retention_offers`) |
+| 1 comments | invented (no churn score any more) | e.g. 3,454 · €17M | comments are read and obeyed; without a definition it improvises |
+| 2 metric view (a few min old) | still invented | e.g. 6,674 · €23M | the governed revenue formula is used; "at risk" still missing |
+| 3 agent, asked directly | Peak Heavy ∧ flat ∧ ever disputed | **88 · €305,402** | the team's playbook knows the rule |
+| 4 dashboard | — | — | no Genie One effect in any run |
+| 5 re-ask (agent ≈ 20 min old) | delegated to the agent | **88 · €305,402** + offer | routing: Genie One hands the question to the agent |
+
+The strongest teaching moment: **without a governed definition, Genie One invents a different "at risk" every
+time** (904 → 3,454 → 6,674 → …). Ask two attendees to read their numbers out loud at step 1 or 2.
+
+Each attendee's truth is their own Workshop 1 graduation number (step 0 computes it): about 88 customers and
+€305,402 a year on the reference data, slightly different with their own model and AI labels.
+
+## W5. Your demos
+
+- **Certification** (step 1): run the "certify the 5 tables" SQL of the App on your demo schema, show the
+  *Certified* badge in Catalog Explorer, and say why it is a data-steward right.
+- **The comment shortcut** (step 1): on your demo schema, write the whole at-risk rule into the table comment of
+  `gold_customer_classifications` and re-ask: Genie One gets everything right. Then ask the room who owns that
+  comment and who reviews it. Put the plain comment back afterwards (`03_w2_assets` `step = 1` on your schema).
+- **Domain** (step 6): Discover → Domains → create **Customer Retention**, add the certified tables, the metric view
+  and the dashboard of your demo schema; then browse it with the room.
+- **Pages** (step 7), when enabled: attendees draft their own (drafts are used only in their owner's Genie One
+  conversations). Publishing reaches **every** Genie One user of the account: if you publish one official set, do
+  it once and unpublish it after the event.
+- **Pages not enabled**: show the three Page texts from the App and explain what they would add: the at-risk
+  definition, today known only to each attendee's agent, becomes a company-wide, owned and citable definition, so
+  Genie One could answer correctly even for people who have no agent.
+
+## W6. Catch-up
+
+`setup/03_w2_assets` builds a schema at a given step (cumulative, idempotent, removes only what it created):
+`step = 1 | 2 | 3 | 4 | all`. Certification is skipped for students (⚠️, expected). If the room is late at step 2,
+have the stragglers run `step = 4` right away: their agent then has time to be indexed before step 5, and they can
+still read through steps 2–4 in the App.
+
+## W7. Troubleshooting (room-level)
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Everyone gets the same answer at every step | old chat continued, or the first sentence dropped | new chat, paste the whole text |
+| An answer about another country, currency or company | the scope was removed from the question | paste the full text again |
+| No delegation at step 5 | agent not indexed yet (< 15–20 min) | wait, re-ask in a new chat; show your demo schema meanwhile |
+| Genie One "has no warehouse" | CAN USE missing | grant it on the workshop warehouse |
+| `PERMISSION_DENIED` on certification | expected for students | your demo |
+| "Knowledge pages are not enabled for this account" | Pages preview off | step 7 = your explanation |
+
+## W8. Cleanup
+
+Per attendee:
+
+1. `setup/00_load_raw_data` with `mode = teardown_w1` removes the Workshop 2 objects too: the metric view,
+   `ref_retention_offers`, the Genie Agent whose description carries `[energy_w2 <catalog>.<schema>]`, and the
+   "Retention cockpit" dashboard in `/Users/<user>/energy_w2/<schema>/`. `mode = teardown_all` drops the schema.
+2. An agent or dashboard built **elsewhere** or without the marker is not found: delete it in the UI.
+3. Draft Pages: delete them (they are the attendee's own).
+
+Facilitator, after the event:
+
+- [ ] Delete the **Customer Retention** domain.
+- [ ] Unpublish and delete any published Pages.
+- [ ] Drop the room schema (`energy_room`) and your demo schema; remove the attendee grants if the catalog is not
+      reused.
+
+## W9. Dry-run checklist (Workshop 2)
+
+- [ ] **+ New → Metric view**: the editor takes the App's YAML as is (otherwise the SQL statement).
+- [ ] **+ New → Genie Agent**: where the description, data, instructions, example SQL and sample questions go;
+      saving into `/Users/<user>/energy_w2/<schema>/`.
+- [ ] **+ New → Dashboard**: the two datasets on the metric view, counters and bars; *Ask Genie* on the published
+      dashboard.
+- [ ] Genie One (`/one`): how the answer shows its steps (search, assets opened, SQL, delegation to the agent).
+- [ ] Discover → Domains; Pages (when the preview is on): draft creation, synonyms, owner-only drafts.
+- [ ] Timing of the agent indexing on the day (15–20 min measured).
+
