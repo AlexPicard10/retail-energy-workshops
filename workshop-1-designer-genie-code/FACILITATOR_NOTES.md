@@ -313,8 +313,9 @@ scorecard; open it with `?facilitator=1` for the talking points.
       "You've reached your budget. Contact your admin to request a budget increase." Human users have a free monthly
       allowance, service principals none; daily thresholds reset at 00:00 UTC. Measured: a service principal was
       blocked after about 25 heavy questions.
-- [ ] **Pages**: are Knowledge Pages enabled on the account? They are a preview an account admin turns on
-      (account console → Previews). Not enabled → step 7 becomes your explanation (see W5).
+- [ ] **Pages**: check that Knowledge Pages are enabled on the account (a preview an account admin turns on in the
+      account console → Previews). Measured: a non-admin can create and delete a **draft** Page in the default
+      **General** domain, with no domain rights. Off → step 7 becomes your explanation (see W5).
 - [ ] **Domain**: you hold MANAGE DISCOVER (account level) to create the "Customer Retention" domain in step 6.
 - [ ] **Certification**: you hold data-steward rights on the `system.certification_status` tag policy, for the
       step-1 demo. Attendees cannot certify.
@@ -336,7 +337,7 @@ scorecard; open it with `?facilitator=1` for the talking points.
 | 1:05 | 4 · Dashboard (while the agent is indexed) | 15 | no Genie One effect: it is the product walk-through |
 | 1:20 | 5 · Re-ask | 5 | ≥ 20 min after step 3; no delegation yet → wait 5 min, new chat |
 | 1:25 | 6 · Domain (you) | 10 | account-level: attendees watch |
-| 1:35 | 7 · Pages (if enabled) or your explanation | 15 | drafts only; publishing is yours, once |
+| 1:35 | 7 · Pages (drafts), then re-ask | 15 | drafts only, never **Publish**; click the citation in the answer |
 | 1:50 | 8 · Ontology + unseen question | 10 | map each source to an asset |
 
 The order is deliberate: the agent (step 3) comes **before** the dashboard (step 4) so that Genie One has had about
@@ -355,7 +356,8 @@ budget (see W1) and leave them stuck before step 8.
 2. **Scope**: the question names "the data and assets of `<catalog>.<schema>`", never "the tables". Unscoped, Genie
    One searched the whole account and answered from another team's real customer catalog. "The tables" made it
    ignore the metric view and the agent.
-3. **Index lag**: a new metric view is found after a few minutes, a new Genie Agent after about 15–20 minutes.
+3. **Index lag**: a new metric view is found after a few minutes, a new Genie Agent after about 15–20 minutes, a
+   draft Page within minutes (no lag measured).
 
 ## W4. What to expect at each step (measured with a clean student-like user)
 
@@ -367,6 +369,11 @@ budget (see W1) and leave them stuck before step 8.
 | 3 agent, asked directly | Peak Heavy ∧ flat ∧ ever disputed | **88 · €305,402** | the team's playbook knows the rule |
 | 4 dashboard | — | — | no Genie One effect in any run |
 | 5 re-ask (agent ≈ 20 min old) | delegated to the agent | **88 · €305,402** + offer | routing: Genie One hands the question to the agent |
+| 7 draft Pages | the Page's definition, **cited inline** (a citation after each sentence) | **88 · €305,402** + offer | modeled knowledge: each Page quoted as a source, used within minutes |
+
+Pages alone are enough: on a schema at step 2 (comments + metric view, **no agent**), the three draft Pages gave
+4/4 at +3 and +12 minutes, each cited inline, against 1/4 for the same schema without them. At step 7 the numbers
+are already right (step 5), so the new thing to show is the citation of the Page.
 
 The strongest teaching moment: **without a governed definition, Genie One invents a different "at risk" every
 time** (904 → 3,454 → 6,674 → …). Ask two attendees to read their numbers out loud at step 1 or 2.
@@ -385,12 +392,13 @@ Each attendee's truth is their own Workshop 1 graduation number (step 0 computes
 - **Domain** (step 6): in **Discover**, **Create domain** → **Customer Retention**, add the certified tables, the
   metric view and the dashboard of your demo schema; then open it with the room under **Browse by domain**.
   **View recommended domains** shows the domains Genie suggests from the catalog: worth a look, create only yours.
-- **Pages** (step 7), when enabled: attendees draft their own (drafts are used only in their owner's Genie One
-  conversations). Publishing reaches **every** Genie One user of the account: if you publish one official set, do
-  it once and unpublish it after the event.
-- **Pages not enabled**: show the three Page texts from the App and explain what they would add: the at-risk
-  definition, today known only to each attendee's agent, becomes a company-wide, owned and citable definition, so
-  Genie One could answer correctly even for people who have no agent.
+- **Pages** (step 7): attendees draft their own three Pages (drafts are used only in their owner's Genie One
+  conversations, so they never leak to a neighbour). Make them click the citation in the answer. Publishing
+  reaches **every** Genie One user of the account: nobody publishes during the workshop; if you want one official
+  set afterwards, that is a governance decision for the data owners.
+- **Pages off on a workspace**: show the three Page texts from the App and explain what they would add: the
+  at-risk definition, today known only to each attendee's agent, becomes a company-wide, owned and citable
+  definition, so Genie One answers correctly even for people who have no agent (measured: 4/4 without an agent).
 
 ## W6. Catch-up
 
@@ -398,8 +406,8 @@ Each attendee's truth is their own Workshop 1 graduation number (step 0 computes
 **Build up to step** values are the App's step numbers: `base`, `1 · comments`, `2 · metric view`, `3 · agent`,
 `4 · dashboard`, `all` (bare digits work too). Certification is skipped for students (⚠️, expected). If the room is
 late at step 2, have the stragglers run `3 · agent` right away: their agent then has time to be indexed before
-step 5, and they can still read through steps 2–4 in the App. Steps 6 (domain) and 7 (Pages) are account-level:
-the notebook only prints your instructions for them.
+step 5, and they can still read through steps 2–4 in the App. The notebook builds nothing for steps 6 (domain,
+account-level) and 7 (Pages, drafted by each attendee in the UI): it only prints your instructions for them.
 
 ## W7. Troubleshooting (room-level)
 
@@ -410,7 +418,7 @@ the notebook only prints your instructions for them.
 | No delegation at step 5 | agent not indexed yet (< 15–20 min) | wait, re-ask in a new chat; show your demo schema meanwhile |
 | Genie One "has no warehouse" | CAN USE missing | grant it on the workshop warehouse |
 | `PERMISSION_DENIED` on certification | expected for students | your demo |
-| "Knowledge pages are not enabled for this account" | Pages preview off | step 7 = your explanation |
+| No **Create page** in Discover, or "Knowledge pages are not enabled for this account" | Pages preview off | step 7 = your explanation |
 | "You've reached your budget. Contact your admin to request a budget increase." | the account's Genie budget blocks this user (see W1) | the attendee pairs with a neighbour, or watches your screen, for the remaining re-asks. Do not send them to their Genie Agent instead: agents count against the same budget (tag `genie`) |
 
 ## W8. Cleanup
@@ -424,7 +432,7 @@ Per attendee:
    `mode = teardown_all` drops the schema.
 2. An agent without the marker in its description, or a dashboard renamed to something else, is not found: delete
    it in the UI (**Move to trash**).
-3. Draft Pages: delete them (they are the attendee's own).
+3. Draft Pages: each attendee deletes their own (open the Page → **More actions → Delete**).
 
 Facilitator, after the event:
 
@@ -456,7 +464,11 @@ The App's labels below were checked in the UI. Re-check them the day before: the
 - [ ] Genie One (`/one`): how the answer shows its steps (search, assets opened, SQL, delegation to the agent).
 - [ ] **Discover** (step 6): **Create domain**, **View recommended domains**, **Browse by domain**. Attendees look
       only.
-- [ ] **Pages** (step 7): when the preview is off, Discover has no Pages entry at all. When on: draft creation,
-      synonyms, owner-only drafts.
+- [ ] **Pages** (step 7): **Discover → Create → Create page**; title, **Domain** = **General**, **Synonyms** (**Add
+      synonym**, Enter, one at a time), **Description**; the **Page body** starts with *Definition* / *Business use*:
+      select all and paste, the Markdown becomes headings, bold and lists; **Save as draft** → a **Draft** badge, with
+      **Edit**, **Publish** (never during the workshop) and **More actions** (**Delete**). In Genie One each sentence
+      carries a citation that opens a card (Page, domain, owner, synonyms, **View full page**), and **Genie Ontology**
+      under the answer lists the Pages. When the preview is off, Discover has no **Create page**.
 - [ ] Timing of the agent indexing on the day (15–20 min measured).
 
