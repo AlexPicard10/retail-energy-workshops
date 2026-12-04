@@ -979,7 +979,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 ## Step 6 · Domain: where the official assets live (facilitator)
 
-**Where:** Catalog Explorer
+**Where:** Discover
 
 **Goal.** A domain tells Genie One and people where the official retention assets live. Watch the facilitator create "Customer Retention", then find it in Discover.
 
@@ -997,7 +997,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 ## Step 7 · Pages: the company definitions
 
-**Where:** Catalog Explorer
+**Where:** Discover
 
 **Goal.** Pages teach Genie One the company definitions, and it quotes them. Draft "At-risk customer", "Revenue at stake" and "Retention offer policy" (drafts are used only for you), then re-ask: the answer cites your Pages inline.
 

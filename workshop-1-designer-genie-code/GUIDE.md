@@ -13,15 +13,15 @@
 
 - [The brief](#the-brief)
 - [Architecture](#architecture)
-- [Module 0 · Welcome: the brief](#module-0--welcome-the-brief)
-- [Module 1 · Setup: Git folder, Genie Code skills, raw data](#module-1--setup-git-folder-genie-code-skills-raw-data)
-- [Module 2 · Ex1 · Sources and exploration](#module-2--ex1--sources-and-exploration)
-- [Module 3 · Ex2 · Customer energy profile](#module-3--ex2--customer-energy-profile)
-- [Module 4 · Ex3 · AI topics on customer messages](#module-4--ex3--ai-topics-on-customer-messages)
-- [Module 5 · Ex4 · Train the K-Means model with Genie Code](#module-5--ex4--train-the-k-means-model-with-genie-code)
-- [Module 6 · Ex5 · Inference pipeline with Genie Code](#module-6--ex5--inference-pipeline-with-genie-code)
-- [Module 7 · Graduation: contract check and the retention list](#module-7--graduation-contract-check-and-the-retention-list)
-- [Module 8 · Wrap-up and bridge to Workshop 2](#module-8--wrap-up-and-bridge-to-workshop-2)
+- [Module 1 · Welcome: the brief](#module-1--welcome-the-brief)
+- [Module 2 · Setup: Git folder, Genie Code skills, raw data](#module-2--setup-git-folder-genie-code-skills-raw-data)
+- [Module 3 · Ex1 · Sources and exploration](#module-3--ex1--sources-and-exploration)
+- [Module 4 · Ex2 · Customer energy profile](#module-4--ex2--customer-energy-profile)
+- [Module 5 · Ex3 · AI topics on customer messages](#module-5--ex3--ai-topics-on-customer-messages)
+- [Module 6 · Ex4 · Train the K-Means model with Genie Code](#module-6--ex4--train-the-k-means-model-with-genie-code)
+- [Module 7 · Ex5 · Inference pipeline with Genie Code](#module-7--ex5--inference-pipeline-with-genie-code)
+- [Module 8 · Graduation: contract check and the retention list](#module-8--graduation-contract-check-and-the-retention-list)
+- [Module 9 · Wrap-up and bridge to Workshop 2](#module-9--wrap-up-and-bridge-to-workshop-2)
 - [Bonus · The retention list inside Designer](#bonus--the-retention-list-inside-designer)
 - [Bonus · Production habits: fail fast, parameters, schedule, history](#bonus--production-habits-fail-fast-parameters-schedule-history)
 - [Bonus · Anomaly watchlist (the seed from Ex1)](#bonus--anomaly-watchlist-the-seed-from-ex1)
@@ -77,7 +77,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 6. **Graduation** (SQL editor) — The contract check turns green, and one SQL query computes the retention list: Peak Heavy ∧ flat tariff ∧ billing dispute.\
    Reads: `gold_customer_classifications`, `gold_customer_energy_profile`, `silver_message_topics`, `raw_customer_interactions`
 
-## Module 0 · Welcome: the brief
+## Module 1 · Welcome: the brief
 
 **Where:** This app
 
@@ -103,7 +103,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 - [ ] Customers in the raw data — expected: **10,000**
 - [ ] Customer-service interactions to classify — expected: **30,000**
 
-## Module 1 · Setup: Git folder, Genie Code skills, raw data
+## Module 2 · Setup: Git folder, Genie Code skills, raw data
 
 **Where:** Notebook · **You will create:** `raw_data`, `raw_customers`, `raw_consumption`, `raw_billing`, `raw_tariff_plans`, `raw_customer_interactions`
 
@@ -169,7 +169,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 - **You ran it twice**\
   No problem: the load is idempotent and overwrites the same objects.
 
-## Module 2 · Ex1 · Sources and exploration
+## Module 3 · Ex1 · Sources and exploration
 
 **Where:** Lakeflow Designer · **You will create:** `energy_customer_360 (visual data prep)`
 
@@ -276,7 +276,7 @@ ORDER BY customers DESC
 - **The compute keeps starting**\
   Select **Serverless** in the compute picker and wait a minute. Refresh the page if it is still stuck.
 
-## Module 3 · Ex2 · Customer energy profile
+## Module 4 · Ex2 · Customer energy profile
 
 **Where:** Lakeflow Designer · **You will create:** `gold_customer_energy_profile`
 
@@ -582,7 +582,7 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
 - **Genie Code is not available or keeps failing**\
   Add a **SQL** operator named `profile_final` after `customer_tariff`, `consumption` and `billing`, paste the `profile_final` SQL from the fallback, and continue with Guardrails.
 
-## Module 4 · Ex3 · AI topics on customer messages
+## Module 5 · Ex3 · AI topics on customer messages
 
 **Where:** Lakeflow Designer · **You will create:** `silver_message_topics`, `gold_customer_topics`
 
@@ -805,7 +805,7 @@ FROM interactions
 - **The **AI Function** operator is missing or errors**\
   Use a **SQL** operator named `message_topics` after `interactions` with the `message_topics` fallback SQL. If AI Functions are not available at all, your facilitator gives you the no-AI variant.
 
-## Module 5 · Ex4 · Train the K-Means model with Genie Code
+## Module 6 · Ex4 · Train the K-Means model with Genie Code
 
 **Where:** Genie Code · **You will create:** `consumption_classifier`, `energy_consumption_classifier (MLflow experiment)`
 
@@ -958,7 +958,7 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
 - **No alias `champion`**\
   Catalog Explorer → model → version → **Add alias** `champion`, or ask Genie Code to set it.
 
-## Module 6 · Ex5 · Inference pipeline with Genie Code
+## Module 7 · Ex5 · Inference pipeline with Genie Code
 
 **Where:** Lakeflow pipeline · **You will create:** `energy_retail_classification_pipeline`, `gold_customer_classifications`
 
@@ -1102,7 +1102,7 @@ ORDER BY customers DESC
 - **The update waits for resources**\
   Serverless is starting: wait a minute. If it fails, open the Issues panel and click **Diagnose error** (Genie Code).
 
-## Module 7 · Graduation: contract check and the retention list
+## Module 8 · Graduation: contract check and the retention list
 
 **Where:** SQL editor
 
@@ -1241,7 +1241,7 @@ WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'b
 - **0 rows**\
   Check the exact label texts: `Peak Heavy` and `billing dispute`, case included.
 
-## Module 8 · Wrap-up and bridge to Workshop 2
+## Module 9 · Wrap-up and bridge to Workshop 2
 
 **Where:** This app
 
