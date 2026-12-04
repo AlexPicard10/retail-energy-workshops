@@ -338,15 +338,16 @@ scorecard; open it with `?facilitator=1` for the talking points.
 | 1:20 | 5 · Re-ask | 5 | ≥ 20 min after step 3; no delegation yet → wait 5 min, new chat |
 | 1:25 | 6 · Domain (you) | 10 | account-level: attendees watch |
 | 1:35 | 7 · Pages (drafts), then re-ask | 15 | drafts only, never **Publish**; click the citation in the answer |
-| 1:50 | 8 · Ontology + unseen question | 10 | map each source to an asset |
+| 1:50 | 8 · Ontology | 5 | no new question: map each citation of the step-7 answer to its asset |
+| 1:55 | Wrap-up: where each kind of knowledge belongs + the unseen question | 5 | new chat, same first sentence; cleanup |
 
 The order is deliberate: the agent (step 3) comes **before** the dashboard (step 4) so that Genie One has had about
 20 minutes to index it when people re-ask in step 5.
 
 **Keep the number of questions low.** Every re-ask is a heavy question for Genie One (10–25 internal steps). The
-flow needs 6–8 Genie One questions in total (steps 0, 1, 2, 5, 7 when Pages are on, 8 and the unseen question),
-plus the 2 test questions to the agent in step 3. Ask attendees not to add more: extra questions eat into the Genie
-budget (see W1) and leave them stuck before step 8.
+flow needs 6 Genie One questions (steps 0, 1, 2, 5 and 7, and the unseen question of the wrap-up) plus the 2 test
+questions to the agent in step 3: 8 in all. Ask attendees not to add more: extra questions eat into the Genie budget
+(see W1) and leave them stuck before the wrap-up.
 
 ## W3. The three traps (explain them at step 0)
 
@@ -378,8 +379,9 @@ are already right (step 5), so the new thing to show is the citation of the Page
 The strongest teaching moment: **without a governed definition, Genie One invents a different "at risk" every
 time** (904 → 3,454 → 6,674 → …). Ask two attendees to read their numbers out loud at step 1 or 2.
 
-Each attendee's truth is their own Workshop 1 graduation number (step 0 computes it): about 88 customers and
-€305,402 a year on the reference data, slightly different with their own model and AI labels.
+Each attendee's truth is their own Workshop 1 graduation number (step 0 computes it). The App shows the estimate
+from the shipped data (≈ 86 customers, ≈ €303,199 a year, from the generator's answer key); the measured runs in
+this table, on a reference schema with a real model and AI labels, gave 88 · €305,402. Expect the same range.
 
 ## W5. Your demos
 

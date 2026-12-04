@@ -2,7 +2,7 @@
 
 # Workshop 1 · From 5 raw files to a retention call list
 
-*Workshop 1 · Lakeflow Designer + Genie Code · about 2 hours*
+*Workshop 1 · Lakeflow Designer + Genie Code: the tables built visually, the model trained and deployed · about 2 hours*
 
 > **Placeholders.** This guide keeps the placeholders the workshop app fills in for you. Replace them with your values:
 > `<CATALOG>` your catalog (default `retail_energy_workshops`) · `<SCHEMA>` your own schema (default `energy_<your login>`) ·
@@ -45,7 +45,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 
 ### Not in this workshop
 
-- AI/BI dashboards and Genie Q&A: that is Workshop 2, which starts from the tables you build today.
+- Teaching Genie One what these tables mean (comments, a metric view, a Genie Agent, Pages): that is Workshop 2, which starts from the tables you build today.
 
 ### The raw files
 
@@ -145,6 +145,8 @@ Your job: turn those files into a named, quantified call list. On the shipped da
    UNION ALL SELECT 'raw_customer_interactions', COUNT(*) FROM <CATALOG>.<SCHEMA>.raw_customer_interactions
    ```
 
+7. **You just built** your own schema with the 5 raw files, as a volume and as typed `raw_*` tables. **Why it matters:** everyone works on the same data, and nobody can touch anyone else's.
+
 ### Checkpoints
 
 - [ ] The verification table of `00_load_raw_data` is all ✅.
@@ -215,6 +217,8 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 9. Select `consumption` and profile `customer_id`: only **3** distinct customers. Previews read the **first 1,000 rows** of each input, and each customer has 365 readings. The canvas toolbar shows **Preview: First 1000 rows**: keep it. Never switch to **All rows** on 3.65 million readings.
 
 10. Plant a seed: on `customers`, profile `anomaly_flag`. About 5% of customers are flagged (meters that spike or stay flat). Don't fix anything now: the bonus *Anomaly watchlist* uses it.
+
+11. **You just built** a visual data prep that reads the 5 files. **Why it matters:** you now know a preview is a sample, so an odd count in Ex2 is the sample, not the data.
 
 ### Checkpoints
 
@@ -392,6 +396,8 @@ ORDER BY customers DESC
            ROUND(AVG(payment_reliability_pct), 1) AS mean_payment_reliability_pct
     FROM <CATALOG>.<SCHEMA>.gold_customer_energy_profile
     ```
+
+14. **You just built** `gold_customer_energy_profile`: one row per customer, 6 features and the tariff flag, checked by Guardrails. **Why it matters:** it feeds the model and every number of the retention list.
 
 ### Copy-paste
 
@@ -594,7 +600,7 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
    billing dispute, service outage, tariff inquiry, meter issue, general feedback
    ```
 
-3. Paste this as the **Column to classify** expression. Label names alone are ambiguous: without definitions, questions such as "Can you explain my bill for the month of March?" come back as *billing dispute*, and the retention list grows from about 86 to about 137 customers.
+3. Paste this as the **Column to classify** expression. Label names alone are ambiguous: without definitions, questions such as "Can you explain my bill for the month of March?" come back as *billing dispute*, and the retention list grows from ≈ 86 to about 137 customers.
 
    *Column to classify · expression:*
 
@@ -657,6 +663,8 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
            COUNT_IF(topic IS NULL OR topic NOT IN ('billing dispute', 'service outage', 'tariff inquiry', 'meter issue', 'general feedback'))
     FROM <CATALOG>.<SCHEMA>.gold_customer_topics
     ```
+
+14. **You just built** a topic for every distinct message and for every contacted customer, with 375× fewer AI calls. **Why it matters:** "has disputed a bill" is now a column you can join.
 
 ### Copy-paste
 
@@ -863,6 +871,8 @@ FROM interactions
    print("champion = version", client.get_model_version_by_alias(name, "champion").version)
    ```
 
+8. **You just built** a K-Means model registered in Unity Catalog, with its label map. **Why it matters:** "Peak Heavy" now has one meaning, shared by the pipeline and Workshop 2.
+
 ### Copy-paste
 
 **Genie Code prompt · train and register the model**
@@ -1016,6 +1026,8 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
    ORDER BY customers DESC
    ```
 
+9. **You just built** a pipeline that scores every customer with the `champion` model. **Why it matters:** retrain, move the alias, and the next update uses the new model with no code change.
+
 ### Copy-paste
 
 **Genie Code prompt · inference pipeline**
@@ -1144,7 +1156,9 @@ ORDER BY customers DESC
    ORDER BY annual_revenue_at_stake_eur DESC
    ```
 
-5. Optional: the stricter variant, where only the **latest** interaction counts.
+5. Compare with the brief: it promised ≈ 86 customers and ≈ €303,199 a year, an estimate from the data generator's answer key. Yours is live: your own K-Means and your own AI topics. Close, not identical, and yours is the one that runs every day.
+
+6. Optional: the stricter variant, where only the **latest** interaction counts.
 
    *Graduation · variant: latest interaction is a billing dispute · SQL editor · solutions/ex7_retention_list_latest_only.sql:*
 
@@ -1156,6 +1170,8 @@ ORDER BY customers DESC
    JOIN <CATALOG>.<SCHEMA>.gold_customer_topics t ON t.customer_id = c.customer_id
    WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'billing dispute'
    ```
+
+7. **You just built** the retention call list, live from your own tables. **Why it matters:** three signals nobody had joined (profile, tariff, complaint) name the customers to call on Monday.
 
 ### Copy-paste
 
@@ -1237,7 +1253,7 @@ WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'b
 
 2. Recap: 5 raw files → 3 governed tables built visually → a registered model → a pipeline that scores every customer → a retention list in one query.
 
-3. **Keep your schema.** Workshop 2 (Metric Views, AI/BI, Genie Agent) starts from these tables: entry A re-runs `02_validate_contract` on your schema.
+3. **Keep your schema** for Workshop 2, *Teach Genie One your business*. Your tables are right; now teach Genie One what they mean: comments, a metric view, a Genie Agent, Pages. Its entry A re-runs `02_validate_contract` on your schema.
 
 4. Not coming to Workshop 2? Clean up: `setup/00_load_raw_data` with `mode` = `teardown_w1` (keeps the raw data) or `teardown_all` (drops your schema, after the confirmation widget). Delete the visual data prep yourself (**⋮ → Move to trash**) and any schedule you created.
 
