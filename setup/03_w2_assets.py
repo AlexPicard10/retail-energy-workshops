@@ -18,8 +18,9 @@
 # MAGIC (instructions printed below); step 8 (ontology) only inspects.
 # MAGIC
 # MAGIC The widget defaults to `base` (step 0). **`step = k` leaves your schema exactly at step k**: it resets the
-# MAGIC metadata, rebuilds steps up to k, and removes the assets of later steps *that this notebook created* (never
-# MAGIC anything you built yourself). Re-running is safe.
+# MAGIC metadata, rebuilds steps up to k, and removes the assets of later steps. The agent and the dashboard go to
+# MAGIC the trash only if this notebook created them (never yours); the metric view `mv_customer_value` and all
+# MAGIC comments are reset whoever made them (same names as the step assets). Re-running is safe.
 # MAGIC
 # MAGIC **Before**: your schema satisfies the Workshop 1 contract (Workshop 1 done, or `00_load_raw_data` +
 # MAGIC `01_fast_forward_to_w2`). **How**: attach to **Serverless**, check the widgets, **Run all** (≈ 1–2 minutes).

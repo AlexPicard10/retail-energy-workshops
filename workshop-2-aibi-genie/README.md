@@ -101,8 +101,9 @@ your own model and AI labels.
 ## Catch-up: `setup/03_w2_assets`
 
 Late, or one step broke? `setup/03_w2_assets` builds your schema **exactly** at a given step. It resets the metadata,
-builds every asset up to that step, and removes the later-step assets *it created* (never anything you built yourself
-in the UI). Re-running it is safe. Attach to **Serverless**, set **Build up to step**, then **Run all** (1–2 minutes).
+builds every asset up to that step, and removes the later-step assets. The agent and the dashboard are removed (to
+the trash) only if this notebook created them; the metric view `mv_customer_value` and all comments are reset
+whoever made them, since they share the names of the step assets. Re-running it is safe. Attach to **Serverless**, set **Build up to step**, then **Run all** (1–2 minutes).
 
 The notebook uses the same step numbers as the App. Pick the step you have just finished:
 
