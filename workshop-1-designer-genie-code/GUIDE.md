@@ -373,18 +373,14 @@ ORDER BY customers DESC
 
 9. Right-click `profile_final` → **Run up to this operator**. It runs on the full data (1–2 minutes): now every customer has its features.
 
-10. **[Guardrails]** After `profile_final` add a **Guardrails** named `profile_checks` with the checks below. **When a check fails**: **Warn and continue with passed rows**. Click **Apply**.
+10. **[Guardrails]** After `profile_final` add a **Guardrails** named `profile_checks` with **3 checks**, each catching a classic mistake: **Unique** `customer_id` (joining before aggregating multiplies rows), **Minimum rows** 10000 (an inner join drops customers), **Value range** `peak_consumption_pct` between 0 and 100 (a share computed as 0–1). **When a check fails**: **Warn and continue with passed rows**. Click **Apply**.
 
-    *Guardrails checks:*
+    *Guardrails checks (3):*
 
     ```text
-    Required columns  customer_id, first_name, last_name, region, avg_daily_kwh, peak_consumption_pct, weekend_ratio, seasonal_ratio, consumption_trend, payment_reliability_pct, plan_id, plan_name, plan_type, peak_rate_eur_kwh, off_peak_rate_eur_kwh, is_flat_tariff
-    Row count         Minimum rows 10000
-    Unique            customer_id
-    Not null          customer_id, avg_daily_kwh, peak_consumption_pct, payment_reliability_pct, plan_id
-    Value range       avg_daily_kwh ≥ 0.01
-    Value range       peak_consumption_pct between 0 and 100
-    Value range       payment_reliability_pct between 0 and 100
+    Unique         customer_id
+    Minimum rows   10000
+    Value range    peak_consumption_pct between 0 and 100
     ```
 
 11. **[Output]** From the **Passed** output of `profile_checks` add an **Output** and choose **Table**: **Mode** = **Create or replace**, **Location** → **Browse Unity Catalog** → `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_customer_energy_profile`. Rename the operator `output_profile` and click **Apply**.
@@ -681,7 +677,7 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
    topics_final
    ```
 
-10. **[Guardrails]** Add a **Guardrails** named `topics_checks`: **Unique** `customer_id` · **Not null** `topic` · **Accepted values** `topic` = the 5 labels. **When a check fails**: **Warn and continue with passed rows**.
+10. **[Guardrails]** Add a **Guardrails** named `topics_checks` with **2 checks**: **Accepted values** `topic` = the 5 labels (the AI output must be one of your labels, never free text) and **Unique** `customer_id` (one row per customer). **When a check fails**: **Warn and continue with passed rows**.
 
     *Accepted values for topic:*
 
@@ -1455,7 +1451,7 @@ WHERE p.peak_consumption_pct >= 75 AND p.is_flat_tariff
 
 ### Steps
 
-1. **[Guardrails]** Open `profile_checks` and set **When a check fails** to **Fail the workflow**. Test it: change the `avg_daily_kwh` value range to ≥ 2, right-click the Output → **Run up to this operator** and watch it fail. Set it back to ≥ 0.01.
+1. **[Guardrails]** Open `profile_checks` and set **When a check fails** to **Fail the workflow**. Test it: change **Minimum rows** to 10001, right-click the Output → **Run up to this operator** and watch it fail (the table has 10,000 rows). Set it back to 10000.
 
 2. Open **Parameters** in the left pane. On each Output, hover the catalog field → **Use a parameter** → **Create parameter** `catalog` (value `<CATALOG>`); same for the schema with `schema` (value `<SCHEMA>`). The same file can now write to a test or a production schema.
 
@@ -1465,7 +1461,7 @@ WHERE p.peak_consumption_pct >= 75 AND p.is_flat_tariff
 
 ### Checkpoints
 
-- [ ] With **Fail the workflow** and a bad range, the run stops at `profile_checks`.
+- [ ] With **Fail the workflow** and **Minimum rows** 10001, the run stops at `profile_checks`.
 - [ ] The 3 Outputs use the `catalog` and `schema` parameters.
 - [ ] Your schedule exists and is paused, or deleted.
 - [ ] History shows the Guardrails change as a highlighted operator.

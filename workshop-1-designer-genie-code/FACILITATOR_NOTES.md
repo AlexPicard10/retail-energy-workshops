@@ -120,6 +120,10 @@ to watch:
 - Genie Code adding **SQL** or **Python** operators: send the follow-up prompt from the App.
 - Genie Code editing `customer_tariff` or a Source: **Undo**, or compare in **Version history**.
 - People "fixing" nulls in the preview: stop them, then **Run up to this operator** on `profile_final`.
+- Guardrails: only **3 checks** (Ex2) and **2** (Ex3), each one tied to a real mistake: Unique `customer_id` (join
+  before aggregate), Minimum rows 10000 (inner join), `peak_consumption_pct` 0–100 (share as 0–1); in Ex3 Accepted
+  values on the AI `topic` and Unique `customer_id`. The full contract (columns, types, nulls) is checked by
+  `02_validate_contract` at graduation, so nobody has to click it in.
 - The Output: **Table**, **Mode = Create or replace**. Nothing is written until a run.
 - Sanity means after the run: `weekend_ratio` ≈ 0.99 (≈ 0.40 = sums instead of averages), `seasonal_ratio` ≈ 2.84
   (≈ 2.98 = winter taken as Dec–Feb instead of Nov–Feb), `peak_consumption_pct` ≈ 67.7, `payment_reliability_pct` ≈ 78.6.
