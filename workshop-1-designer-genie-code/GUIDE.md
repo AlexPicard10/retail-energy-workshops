@@ -919,22 +919,14 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
    energy_retail_classification_pipeline
    ```
 
-3. Open **Settings** → **Pipeline environment** → **Edit environment**: type `mlflow`, click **Add dependency** and type `scikit-learn`, then **Save & apply**. Serverless does not ship MLflow, and the model needs scikit-learn to load. Do it yourself before Genie Code runs: it writes and runs the pipeline file but is not guaranteed to edit this setting, and `%pip install` does not work in a pipeline file. Applying the environment on the empty pipeline may leave 1 error *no tables were found* in the Issues panel: ignore it, the next run clears it.
-
-   *Pipeline environment dependencies:*
-
-   ```text
-   mlflow
-   scikit-learn
-   ```
-
-4. Close the **Pipeline settings** panel (it covers the Genie Code pane). In the file choose **Create with Genie Code** (or open **Genie Code** from the right-hand rail), paste the prompt and send it. Genie Code writes the file, then runs the pipeline itself.
+3. In the file choose **Create with Genie Code** (or open **Genie Code** from the right-hand rail), paste the prompt and send it. Genie Code sets the pipeline environment (*Pipeline settings updated*), writes the file, then runs the pipeline itself.
 
    *Genie Code prompt · inference pipeline:*
 
    ```text
    In this pipeline (energy_retail_classification_pipeline, serverless, default catalog <CATALOG>, default schema <SCHEMA>), write one Python transformation file that scores every customer with my registered K-Means model. Use the current API: from pyspark import pipelines as dp (not import dlt).
 
+   0. Environment. Serverless does not ship MLflow and %pip install does not work in a pipeline file: before the first run, set this pipeline's environment dependencies (pipeline settings) to the versions pinned in the champion model's requirements.txt, at least mlflow, scikit-learn and cloudpickle.
    1. Input. A temporary view customer_features that reads <CATALOG>.<SCHEMA>.gold_customer_energy_profile, with these 3 expectations, each with dp.expect_or_drop:
       - valid_customer_id: customer_id IS NOT NULL
       - positive_consumption: avg_daily_kwh > 0
@@ -946,7 +938,16 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
    Then run the pipeline. When the update has finished, show the number of customers per consumption_profile and the average avg_daily_kwh per profile.
    ```
 
-5. Review the code before running it: `from pyspark import pipelines as dp`, a view `customer_features` with 3 `@dp.expect_or_drop`, the model URI ending in `@champion`, the mapping read from the model description (no hard-coded `0 → …`), and a `@dp.materialized_view` named `gold_customer_classifications`.
+4. Review the code before running it: `from pyspark import pipelines as dp`, a view `customer_features` with 3 `@dp.expect_or_drop`, the model URI ending in `@champion`, the mapping read from the model description (no hard-coded `0 → …`), and a `@dp.materialized_view` named `gold_customer_classifications`.
+
+5. Check **Settings → Pipeline environment**: `mlflow`, `scikit-learn` and `cloudpickle`, pinned with `==` to the model versions (serverless does not ship MLflow, and the model needs scikit-learn to load). If the list is empty, add `mlflow` and `scikit-learn` yourself (**Edit environment → Add dependency**, then **Save & apply**), close the settings panel and run again.
+
+   *Only if the environment is empty · dependencies:*
+
+   ```text
+   mlflow
+   scikit-learn
+   ```
 
 6. Click **Run pipeline**. The first update takes 2–5 minutes (serverless start, then model load).
 
