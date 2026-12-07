@@ -832,7 +832,7 @@ FROM interactions
 
 5. Open the MLflow run (link in the cell output, or **Experiments** in the sidebar → `energy_consumption_classifier`): 2 metrics (silhouette, inertia), 3 figures and the model artifact.
 
-6. Open your model in Catalog Explorer: consumption_classifier (`<WORKSPACE_URL>/explore/data/models/<CATALOG>/<SCHEMA>/consumption_classifier`). It has a version with the alias `champion`, and its description is one JSON object.
+6. Open your model in Catalog Explorer: consumption_classifier (`<WORKSPACE_URL>/explore/data/models/<CATALOG>/<SCHEMA>/consumption_classifier`). It has a version with the alias `champion`, and its description is one JSON object, the cluster → label map, for example `{"0": "Green Saver", "1": "Peak Heavy", "2": "Seasonal Spiker"}`. The map is on the model page itself: the page of **Version 1** (where the MLflow link in the notebook output leads) has an empty description, as expected.
 
 7. Run the check in a new cell. If the description is prose rather than a bare JSON object, send the follow-up prompt (under **More to copy** at the bottom of this page).
 
