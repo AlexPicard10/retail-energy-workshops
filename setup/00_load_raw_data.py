@@ -338,9 +338,9 @@ if MODE == "load":
 # MAGIC - tables and the model: only inside the widget schema (Workshop 1 outputs and names starting with `energy_`);
 # MAGIC - the inference pipeline: only if its name is `energy_retail_classification_pipeline` (or starts with
 # MAGIC   `energy_`), it publishes to this catalog.schema **and** you created it;
-# MAGIC - MLflow: only experiments under `/Users/<you>/` whose name starts with `energy_`. Runs of the fast-forward are
-# MAGIC   tagged with their schema, so only the runs of this schema are deleted; the experiment itself is deleted when
-# MAGIC   no run of another schema is left in it;
+# MAGIC - MLflow: only experiments under `/Users/<you>/` whose name starts with `energy_`, and in them only the runs
+# MAGIC   of this schema: the fast-forward's (tagged with their schema) and the ones registered as a version of this
+# MAGIC   schema's model (your Workshop 1 training). The experiment itself is deleted only when no run is left in it;
 # MAGIC - Workshop 2 (`03_w2_assets`): the metric view and `ref_retention_offers` (tables above), the Genie Agent whose
 # MAGIC   description carries this catalog.schema, and the "Retention cockpit" dashboard in `/Users/<you>/energy_w2/<schema>/`
 # MAGIC   (the folder itself only if it is then empty). A "Retention cockpit…" dashboard you built in the UI and saved
@@ -409,8 +409,21 @@ def teardown_pipelines() -> None:
             print(f"    its source folder is kept: {root}")
 
 
+def _schema_model_run_ids() -> set:
+    """Runs registered as a version of this schema's model: the Workshop 1 training (Genie Code) carries no schema tag."""
+    ids = set()
+    try:
+        for m in w.registered_models.list(catalog_name=CATALOG, schema_name=SCHEMA):
+            if m.name == MODEL_NAME or _scoped_name(m.name):
+                ids.update(v.run_id for v in w.model_versions.list(m.full_name) if v.run_id)
+    except Exception as e:  # e.g. the schema does not exist
+        print(f"  · model versions of {CATALOG}.{SCHEMA}: none ({str(e).splitlines()[0][:80]})")
+    return ids
+
+
 def teardown_experiments() -> None:
     scope = f"{CATALOG}.{SCHEMA}"
+    model_runs = _schema_model_run_ids()
     try:
         exps = paged("POST", "/api/2.0/mlflow/experiments/search", "experiments",
                      {"filter": f"name LIKE '/Users/{ME}/energy_%'", "max_results": 1000})
@@ -423,14 +436,23 @@ def teardown_experiments() -> None:
         name, eid = ex.get("name") or "", ex["experiment_id"]
         if not (name.startswith(f"/Users/{ME}/") and _scoped_name(os.path.basename(name))):
             continue
-        mine = paged("POST", "/api/2.0/mlflow/runs/search", "runs",
-                     {"experiment_ids": [eid], "filter": f"tags.{RUN_SCOPE_TAG} = '{scope}'", "max_results": 1000})
-        for r in mine:
-            rest("POST", "/api/2.0/mlflow/runs/delete", body={"run_id": r["info"]["run_id"]})
-        others = rest("POST", "/api/2.0/mlflow/runs/search", body={
-            "experiment_ids": [eid], "filter": f"tags.{RUN_SCOPE_TAG} != '{scope}'", "max_results": 1}).get("runs")
+        tagged = paged("POST", "/api/2.0/mlflow/runs/search", "runs",
+                       {"experiment_ids": [eid], "filter": f"tags.{RUN_SCOPE_TAG} = '{scope}'", "max_results": 1000})
+        mine = {r["info"]["run_id"] for r in tagged}
+        for rid in model_runs - mine:  # untagged, but registered as a version of this schema's model
+            try:
+                info = rest("GET", "/api/2.0/mlflow/runs/get", query={"run_id": rid})["run"]["info"]
+                if info.get("experiment_id") == eid and info.get("lifecycle_stage") == "active":
+                    mine.add(rid)
+            except Exception:
+                pass
+        for rid in mine:
+            rest("POST", "/api/2.0/mlflow/runs/delete", body={"run_id": rid})
+        # Any active run left (another schema's, or untagged and not this schema's model) keeps the experiment.
+        # (A "tags.x != 'y'" filter would miss runs without the tag: that deleted a Workshop 1 training once.)
+        others = rest("POST", "/api/2.0/mlflow/runs/search", body={"experiment_ids": [eid], "max_results": 1}).get("runs")
         if others:
-            print(f"  ✓ experiment {name}: {len(mine)} run(s) of {scope} deleted; kept (it has runs of other schemas)")
+            print(f"  ✓ experiment {name}: {len(mine)} run(s) of {scope} deleted; kept (other runs are left in it)")
         else:
             rest("POST", "/api/2.0/mlflow/experiments/delete", body={"experiment_id": eid})
             print(f"  ✓ experiment {name} deleted ({len(mine)} run(s) of {scope})")
