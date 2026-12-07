@@ -223,7 +223,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 
 6. Select `interactions`: Designer detects JSON ("Load data from a JSON file…") and the preview shows columns such as `customer_id`, `interaction_date`, `raw_message`, `interaction`. Note that `interaction_date` arrives as text: Ex3 converts it.
 
-7. Select `customers`: 21 columns. Click **Open results table side panel** (top right of the preview) to see each column's distribution.
+7. Select `customers`: 21 columns. In the **Preview** panel header (the *Output* row), click the **last icon on the right**, a rectangle with a pane on its right side (tooltip *Open results table side panel*), next to the search, filter and columns icons. A side panel shows each column's distribution; click the icon again to close it.
 
 8. Select `interactions` again: `interaction`, `sentiment` and `details` are nested structs (expand one). `raw_message` is short free text: that is what AI will classify in Ex3.
 

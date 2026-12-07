@@ -278,7 +278,7 @@ Still to check before the event:
       is per user).
 - [ ] The whole flow as a real **non-admin** attendee (the dry run used the catalog owner): `CREATE SCHEMA`, model
       registration and the pipeline in their own schema without extra grants.
-- [ ] Ex1: **Open results table side panel** shows the column distributions; the 3.65 M-row CSV preview speed.
+- [ ] Ex1: **Open results table side panel** (last icon at the right of the Preview header, no text label: attendees miss it) shows the column distributions; the 3.65 M-row CSV preview speed.
 - [ ] Ex2: the hand-built **Join** + **Select** (Start with no columns, Rename) by hand. The dry run used precise Genie
       Code prompts for them and for the Guardrails configurations.
 - [ ] Ex3: the hand-built branch B (the dry run used the App's optional Genie Code prompt) and the **Split join**
