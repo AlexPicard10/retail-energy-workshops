@@ -169,7 +169,7 @@ UNION ALL SELECT 'gold_customer_classifications', COUNT(*) FROM <CATALOG>.<SCHEM
 
 ### Steps
 
-1. In your Git folder open `setup/03_w2_assets`, connect it to **Serverless**, check **Catalog** = `<CATALOG>` and **Schema** = `<SCHEMA>`, set **Build up to step** = `base`, then **Run all** (about 1–2 minutes). It adds the 3-row table `ref_retention_offers` (what to offer each segment) and resets the comments to purely technical ones, so everybody starts from the same place.
+1. In your Git folder open `setup/03_w2_assets`, connect it to **Serverless**, check **Catalog** = `<CATALOG>` and **Schema** = `<SCHEMA>`, keep **Build up to step** = `base` (the default; any later step would build the answers in advance), then **Run all** (about 1–2 minutes). It adds the 3-row table `ref_retention_offers` (what to offer each segment) and resets the comments to purely technical ones, so everybody starts from the same place.
 
 2. Compute the truth once, from your own tables, in the SQL editor (`<WORKSPACE_URL>/sql/editor`): the Workshop 1 graduation query. Write the two numbers down: they are what a perfect answer must say.
 

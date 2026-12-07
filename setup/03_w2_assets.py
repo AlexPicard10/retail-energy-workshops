@@ -17,8 +17,9 @@
 # MAGIC Step 5 (re-ask) adds nothing; steps 6 (domain) and 7 (Pages) are account-level: the facilitator does them in the UI
 # MAGIC (instructions printed below); step 8 (ontology) only inspects.
 # MAGIC
-# MAGIC **`step = k` leaves your schema exactly at step k**: it resets the metadata, rebuilds steps up to k, and removes
-# MAGIC the assets of later steps *that this notebook created* (never anything you built yourself). Re-running is safe.
+# MAGIC The widget defaults to `base` (step 0). **`step = k` leaves your schema exactly at step k**: it resets the
+# MAGIC metadata, rebuilds steps up to k, and removes the assets of later steps *that this notebook created* (never
+# MAGIC anything you built yourself). Re-running is safe.
 # MAGIC
 # MAGIC **Before**: your schema satisfies the Workshop 1 contract (Workshop 1 done, or `00_load_raw_data` +
 # MAGIC `01_fast_forward_to_w2`). **How**: attach to **Serverless**, check the widgets, **Run all** (≈ 1–2 minutes).
@@ -35,7 +36,8 @@ dbutils.widgets.text("catalog", "retail_energy_workshops", "1. Catalog")
 dbutils.widgets.text("schema", _default_schema, "2. Schema (yours)")
 # Same numbering as the Workshop 2 steps in the App (PLAN_W2 §11). Bare digits (1–4) are accepted too, for jobs.
 STEPS = ["base", "1 · comments", "2 · metric view", "3 · agent", "4 · dashboard", "all"]
-dbutils.widgets.dropdown("step", "all", STEPS, "3. Build up to step")
+# Default = base, the Workshop 2 starting point: catching up to a later step must be a deliberate choice.
+dbutils.widgets.dropdown("step", "base", STEPS, "3. Build up to step")
 dbutils.widgets.text("warehouse_id", "", "4. SQL warehouse id (blank = auto)")
 
 CATALOG = dbutils.widgets.get("catalog").strip()
