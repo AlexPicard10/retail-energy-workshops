@@ -919,7 +919,7 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
    energy_retail_classification_pipeline
    ```
 
-3. Open **Settings** → **Pipeline environment** → **Edit environment**: type `mlflow`, click **Add dependency** and type `scikit-learn`, then **Save & apply**. Serverless does not ship MLflow, and the model needs scikit-learn to load. Applying the environment on the empty pipeline may leave 1 error *no tables were found* in the Issues panel: ignore it, the next run clears it.
+3. Open **Settings** → **Pipeline environment** → **Edit environment**: type `mlflow`, click **Add dependency** and type `scikit-learn`, then **Save & apply**. Serverless does not ship MLflow, and the model needs scikit-learn to load. Do it yourself before Genie Code runs: it writes and runs the pipeline file but is not guaranteed to edit this setting, and `%pip install` does not work in a pipeline file. Applying the environment on the empty pipeline may leave 1 error *no tables were found* in the Issues panel: ignore it, the next run clears it.
 
    *Pipeline environment dependencies:*
 
