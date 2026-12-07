@@ -307,7 +307,13 @@ ORDER BY customers DESC
 
 2. Preview `tariffs_flagged`: 11 plans, and `is_flat_tariff` is true for 2 of them (PLAN-09 and PLAN-11). The next-closest plan differs by 0.08 €/kWh, so the 0.02 threshold is safe.
 
-3. **[Join]** Select `customers` and add a **Join**: **Left input** = `customers`, **Right input** = `tariffs_flagged`. **Join conditions**: `tariff_plan_id` = `plan_id`. **Join type**: **Left join**, so that no customer can be dropped. Click **Apply**.
+3. **[Join]** Select `customers` and add a **Join**: **Left input** = `customers`, **Right input** = `tariffs_flagged`. **Join conditions**: `tariff_plan_id` = `plan_id`. **Join type**: **Left join**, so that no customer can be dropped. Rename it `join_customer_tariff` and click **Apply**.
+
+   *Operator name:*
+
+   ```text
+   join_customer_tariff
+   ```
 
 4. **[Select]** After the Join add a **Select**, **Start with no columns**, and keep these columns, renaming 2 of them. Rename the operator `customer_tariff`, then click **Apply**.
 
@@ -381,7 +387,7 @@ ORDER BY customers DESC
     Value range       payment_reliability_pct between 0 and 100
     ```
 
-11. **[Output]** From the **Passed** output of `profile_checks` add an **Output** and choose **Table**: **Mode** = **Create or replace**, **Location** → **Browse Unity Catalog** → `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_customer_energy_profile`. Click **Apply**.
+11. **[Output]** From the **Passed** output of `profile_checks` add an **Output** and choose **Table**: **Mode** = **Create or replace**, **Location** → **Browse Unity Catalog** → `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_customer_energy_profile`. Rename the operator `output_profile` and click **Apply**.
 
     *Table name:*
 
@@ -605,6 +611,12 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
 
 1. **[Unique]** **Branch A.** From `interactions` add a **Unique**: **Unique by** = **Selected columns** → `raw_message`. Rename it `distinct_messages`. The preview shows 80 rows: the first 1,000 interactions already contain every distinct message.
 
+   *Operator name:*
+
+   ```text
+   distinct_messages
+   ```
+
 2. **[AI Function]** After `distinct_messages` add an **AI Function** and rename it `classify_topic`. **Add function → ai_classify**: **Output column name** = `topic`; **Labels** = the 5 labels below; **Column to classify**: click **Toggle expression editor** and paste the expression below (it gives the model a one-line definition of each label). Tick **Clean outputs**, then **Apply**. The preview classifies the 80 messages.
 
    *Topic labels:*
@@ -623,7 +635,13 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
 
 4. **[Select]** After `classify_topic` add a **Select** named `message_topics`, **Start with no columns**: keep `raw_message` and `topic` only (leave out `topic_raw`, `topic_ai_error` and the other interaction columns). In its preview, filter `topic` = `billing dispute`: expect **7 messages**, all contesting a bill amount.
 
-5. **[Output]** From `message_topics` add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `silver_message_topics`.
+   *Operator name:*
+
+   ```text
+   message_topics
+   ```
+
+5. **[Output]** From `message_topics` add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `silver_message_topics`. Rename the operator `output_message_topics`.
 
    *Table name:*
 
@@ -633,7 +651,19 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
 
 6. **[Unique]** **Branch B.** Select `interactions` again and add a second **Unique**: **Unique by** = **Selected columns** → `customer_id`; **Order by** = `interaction_date`, then click the arrow on the `interaction_date` chip so it sorts **descending** (it starts ascending). Rename it `latest_interaction`: one row per customer, their most recent contact.
 
-7. **[Join]** Add a **Join**: **Left input** = `latest_interaction`, **Right input** = `message_topics`, **Join conditions**: `raw_message` = `raw_message`, **Join type** = **Split join**: 3 outputs, the matched rows, the left-only rows and the right-only rows. Continue from the **matched** output.
+   *Operator name:*
+
+   ```text
+   latest_interaction
+   ```
+
+7. **[Join]** Add a **Join**: **Left input** = `latest_interaction`, **Right input** = `message_topics`, **Join conditions**: `raw_message` = `raw_message`, **Join type** = **Split join**: 3 outputs, the matched rows, the left-only rows and the right-only rows. Rename it `join_latest_topic` and continue from the **matched** output.
+
+   *Operator name:*
+
+   ```text
+   join_latest_topic
+   ```
 
 8. **[Prepare]** From the **matched** output add a **Prepare**: **+ Add action → Formula**, new column `last_interaction_date`, expression below. Rename it `topics_typed`.
 
@@ -645,6 +675,12 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
 
 9. **[Select]** Add a **Select** named `topics_final`, **Start with no columns**: `customer_id`, `raw_message`, `last_interaction_date`, `topic`, in that order. The right-hand copy of the join key comes as `right_raw_message`: leave it out.
 
+   *Operator name:*
+
+   ```text
+   topics_final
+   ```
+
 10. **[Guardrails]** Add a **Guardrails** named `topics_checks`: **Unique** `customer_id` · **Not null** `topic` · **Accepted values** `topic` = the 5 labels. **When a check fails**: **Warn and continue with passed rows**.
 
     *Accepted values for topic:*
@@ -653,7 +689,7 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
     billing dispute, service outage, tariff inquiry, meter issue, general feedback
     ```
 
-11. **[Output]** From **Passed** add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_customer_topics`.
+11. **[Output]** From **Passed** add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_customer_topics`. Rename the operator `output_customer_topics`.
 
     *Table name:*
 
@@ -1285,15 +1321,45 @@ WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'b
 
 1. **[Join]** Select `interactions` and add a **Join**: **Left input** = `interactions`, **Right input** = `message_topics`, **Join conditions**: `raw_message` = `raw_message`, **Join type** = **Inner join**. Rename it `interaction_topics`: every interaction with its topic.
 
+   *Operator name:*
+
+   ```text
+   interaction_topics
+   ```
+
 2. **[Filter]** Add a **Filter** named `disputes`: `topic` **Is equal to** `billing dispute`.
+
+   *Operator name:*
+
+   ```text
+   disputes
+   ```
 
 3. **[Unique]** Add a **Unique** named `disputers`: **Unique by** = **Selected columns** → `customer_id`. One row per customer who ever disputed a bill.
 
+   *Operator name:*
+
+   ```text
+   disputers
+   ```
+
 4. **[Join]** Add a **Join**: **Left input** = `profile_final`, **Right input** = `disputers`, **Join conditions**: `customer_id` = `customer_id`, **Inner join**. In **Choose columns** keep only the columns of `profile_final`. Rename it `disputed_profiles`.
+
+   *Operator name:*
+
+   ```text
+   disputed_profiles
+   ```
 
 5. **[Filter]** Add a **Filter** named `at_risk` with **All** of: `peak_consumption_pct` ≥ 75, and `is_flat_tariff` **Is equal to** true.
 
-6. **[Prepare]** Add a **Prepare**: **+ Add action → Formula**, new column `annual_revenue_at_stake_eur`, expression below.
+   *Operator name:*
+
+   ```text
+   at_risk
+   ```
+
+6. **[Prepare]** Add a **Prepare**: **+ Add action → Formula**, new column `annual_revenue_at_stake_eur`, expression below. Rename it `revenue_at_stake`.
 
    *Expression · annual_revenue_at_stake_eur:*
 
@@ -1301,11 +1367,23 @@ WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'b
    ROUND(avg_daily_kwh * 365 * peak_rate_eur_kwh, 0)
    ```
 
-7. **[Sort]** Add a **Sort**: `annual_revenue_at_stake_eur` **DESC**.
+7. **[Sort]** Add a **Sort** named `sorted_by_revenue`: `annual_revenue_at_stake_eur` **DESC**.
+
+   *Operator name:*
+
+   ```text
+   sorted_by_revenue
+   ```
 
 8. **[Select]** Add a **Select** named `retention_list`: `customer_id`, `first_name`, `last_name`, `region`, `plan_name`, `avg_daily_kwh`, `peak_consumption_pct`, `payment_reliability_pct`, `annual_revenue_at_stake_eur`.
 
-9. **[Output]** Add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_retention_list`. Right-click it → **Run up to this operator**.
+   *Operator name:*
+
+   ```text
+   retention_list
+   ```
+
+9. **[Output]** Add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_retention_list`. Rename the operator `output_retention_list`, then right-click it → **Run up to this operator**.
 
    *Table name:*
 
@@ -1313,7 +1391,7 @@ WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'b
    gold_retention_list
    ```
 
-10. **[Visualization]** From `retention_list` add a **Visualization** of type **Counter** on the sum of `annual_revenue_at_stake_eur`, and a second one of type **Bar**: customers by `region`.
+10. **[Visualization]** From `retention_list` add a **Visualization** of type **Counter** on the sum of `annual_revenue_at_stake_eur`, and a second one of type **Bar**: customers by `region`. Name them `retention_total` and `retention_by_region`.
 
 11. Stretch: change the topic to `tariff inquiry` (warm upsell prospects); try 70 and 80 instead of 75; join `topics_final` instead of `disputers` for the latest-only variant.
 
@@ -1407,9 +1485,21 @@ WHERE p.peak_consumption_pct >= 75 AND p.is_flat_tariff
 
 1. **[Filter]** From `customers` add a **Filter** named `anomalies`: `anomaly_flag` **Is equal to** true.
 
-2. **[Select]** Add a **Select**: `customer_id`, `first_name`, `last_name`, `region`, `city`, `meter_type`, `anomaly_type`.
+   *Operator name:*
 
-3. **[Output]** Add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_anomaly_watchlist`. Right-click it → **Run up to this operator**.
+   ```text
+   anomalies
+   ```
+
+2. **[Select]** Add a **Select** named `watchlist`: `customer_id`, `first_name`, `last_name`, `region`, `city`, `meter_type`, `anomaly_type`.
+
+   *Operator name:*
+
+   ```text
+   watchlist
+   ```
+
+3. **[Output]** Add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_anomaly_watchlist`. Rename the operator `output_anomaly_watchlist`, then right-click it → **Run up to this operator**.
 
    *Table name:*
 
@@ -1417,7 +1507,13 @@ WHERE p.peak_consumption_pct >= 75 AND p.is_flat_tariff
    gold_anomaly_watchlist
    ```
 
-4. **[Visualization]** Add a **Visualization** of type **Bar**: customers by `anomaly_type`.
+4. **[Visualization]** Add a **Visualization** named `anomalies_by_type` of type **Bar**: customers by `anomaly_type`.
+
+   *Operator name:*
+
+   ```text
+   anomalies_by_type
+   ```
 
 ### Checkpoints
 

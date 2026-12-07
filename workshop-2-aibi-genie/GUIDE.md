@@ -466,6 +466,12 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 1. In the sidebar click **+ New → Metric view**. In the **Create metric view** dialog, name it `mv_customer_value`, pick `<CATALOG>` and `<SCHEMA>`, and click **Create**.
 
+   *Metric view name:*
+
+   ```text
+   mv_customer_value
+   ```
+
 2. The editor opens on **UI**: switch it to **YAML**, replace the whole prefilled text (`version: '1.1'`) with the definition below, and click **Save**. Or run the one-statement version in the SQL editor: same definition.
 
    *Metric view definition (YAML):*
@@ -686,7 +692,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 ## Step 3 · Genie Agent: the retention team's playbook
 
-**Where:** Genie Agent · **You will create:** `Retention Analyst – your login (Genie Agent)`
+**Where:** Genie Agent · **You will create:** `Retention Analyst – <SCHEMA> (Genie Agent)`
 
 **Goal.** A Genie Agent teaches Genie One the retention team's playbook: who is at risk and what to offer. Create "Retention Analyst" with its rules and two trusted SQL examples, and test it directly: it gets the answer right.
 
@@ -707,7 +713,13 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
    <CATALOG>.<SCHEMA>.mv_customer_value
    ```
 
-3. The agent opens with a name and a description suggested by AI. Go to **Configure → About**, click **Edit About this agent** and set **Name** to `Retention Analyst – ` followed by your login, the part of your e-mail before @ (for example `Retention Analyst – ab1234`). Check the **Default warehouse**, then **Save**.
+3. The agent opens with a name and a description suggested by AI. Go to **Configure → About**, click **Edit About this agent** and set **Name** to `Retention Analyst – <SCHEMA>` (copy it below: the suffix makes it yours). Check the **Default warehouse**, then **Save**.
+
+   *Agent name:*
+
+   ```text
+   Retention Analyst – <SCHEMA>
+   ```
 
 4. Still in **About**, click **Edit Description** and replace it with the text below, unchanged: the bracket tag lets the cleanup notebook find and remove your agent later.
 
@@ -851,13 +863,19 @@ How much annual revenue is at stake in each region?
 
 ## Step 4 · Dashboard: the retention cockpit
 
-**Where:** AI/BI dashboard · **You will create:** `Retention cockpit – your login (AI/BI dashboard)`
+**Where:** AI/BI dashboard · **You will create:** `Retention cockpit – <SCHEMA> (AI/BI dashboard)`
 
 **Goal.** A dashboard teaches people, not Genie One: it is how the team looks at the numbers. Build the "Retention cockpit" on the metric view while Genie One indexes your agent, and question it with Genie Code.
 
 ### Steps
 
-1. In the sidebar click **+ New → Dashboard** (it is saved in your home folder). It opens as "New Dashboard" followed by the date: click the title and rename it `Retention cockpit – ` followed by your login (for example `Retention cockpit – ab1234`). Keep that name: the cleanup notebook finds the dashboard by it.
+1. In the sidebar click **+ New → Dashboard** (it is saved in your home folder). It opens as "New Dashboard" followed by the date: click the title and rename it `Retention cockpit – <SCHEMA>` (copy it below). Keep that name: the cleanup notebook finds the dashboard by it.
+
+   *Dashboard name:*
+
+   ```text
+   Retention cockpit – <SCHEMA>
+   ```
 
 2. On the **Data** tab click **Add SQL dataset**, paste the first query below and run it. The SQL uses full names `<CATALOG>.<SCHEMA>.…`: keep them, the editor starts on another catalog.
 
@@ -986,6 +1004,12 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 ### Steps
 
 1. The facilitator opens **Discover** and clicks **Create domain** to create **Customer Retention** (an account-level object: it needs a specific admin right, so attendees watch). **View recommended domains** shows the domains Genie suggests from the catalog.
+
+   *Domain name:*
+
+   ```text
+   Customer Retention
+   ```
 
 2. The facilitator adds the retention assets to the domain: the certified tables, the metric view, the dashboard.
 
