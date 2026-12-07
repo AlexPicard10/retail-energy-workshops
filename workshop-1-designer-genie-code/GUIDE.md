@@ -383,7 +383,7 @@ ORDER BY customers DESC
     Value range    peak_consumption_pct between 0 and 100
     ```
 
-11. **[Output]** From the **Passed** output of `profile_checks` add an **Output** and choose **Table**: **Mode** = **Create or replace**, **Location** → **Browse Unity Catalog** → `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_customer_energy_profile`. Rename the operator `output_profile` and click **Apply**.
+11. **[Output]** `profile_checks` has two outputs, **Passed** and **Failed**: start from **Passed** (Failed only holds the rejected rows, so a table built from it stays empty). From the **Passed** output of `profile_checks` add an **Output** and choose **Table**: **Mode** = **Create or replace**, **Location** → **Browse Unity Catalog** → `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_customer_energy_profile`. Rename the operator `output_profile` and click **Apply**.
 
     *Table name:*
 
@@ -570,6 +570,8 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
 
 - **The table does not exist after the preview looked fine**\
   A preview never writes. Right-click the Output → **Run up to this operator** (or **Run all**).
+- **The table exists but is empty (0 rows) after the run**\
+  The Output is connected to the **Failed** output of `profile_checks`. Delete that link, connect the Output to **Passed**, then run it again.
 - **More than 10,000 rows**\
   A join ran before the aggregation and multiplied rows. Aggregate `consumption` and `billing` by `customer_id` first, then join.
 - **Genie Code joined the 3 tables in ONE Join (the preview of `profile_final` shows only 3 customers)**\
@@ -685,7 +687,7 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
     billing dispute, service outage, tariff inquiry, meter issue, general feedback
     ```
 
-11. **[Output]** From **Passed** add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_customer_topics`. Rename the operator `output_customer_topics`.
+11. **[Output]** From the **Passed** output of `topics_checks` (not **Failed**, which only holds rejected rows) add an **Output**, **Table**: **Mode** = **Create or replace**, **Location** = `<CATALOG>` › `<SCHEMA>`, **Table name** = `gold_customer_topics`. Rename the operator `output_customer_topics`.
 
     *Table name:*
 
@@ -833,6 +835,8 @@ FROM interactions
 
 - **`gold_customer_topics` has 80 rows**\
   Its Output is connected to branch A. Connect it to the Guardrails after `topics_final`.
+- **`gold_customer_topics` exists but has 0 rows**\
+  Its Output hangs off the **Failed** output of `topics_checks`. Reconnect it to **Passed** and run again.
 - **`gold_customer_topics` has 30,000 rows**\
   Branch B is not deduplicated by customer. Check `latest_interaction`: Unique by `customer_id`.
 - **`gold_customer_topics` has 10,000 rows**\

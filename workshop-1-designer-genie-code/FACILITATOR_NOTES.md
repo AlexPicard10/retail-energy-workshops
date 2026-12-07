@@ -125,6 +125,8 @@ to watch:
   values on the AI `topic` and Unique `customer_id`. The full contract (columns, types, nulls) is checked by
   `02_validate_contract` at graduation, so nobody has to click it in.
 - The Output: **Table**, **Mode = Create or replace**. Nothing is written until a run.
+- The Output must start from the Guardrails **Passed** output, not **Failed**: from Failed the table is created but
+  stays empty (seen in a real run). Same in Ex3 with `topics_checks`.
 - Sanity means after the run: `weekend_ratio` ≈ 0.99 (≈ 0.40 = sums instead of averages), `seasonal_ratio` ≈ 2.84
   (≈ 2.98 = winter taken as Dec–Feb instead of Nov–Feb), `peak_consumption_pct` ≈ 67.7, `payment_reliability_pct` ≈ 78.6.
 
