@@ -11,8 +11,8 @@
 #      catalog, default schema = your schema; Settings -> Code assets -> Configure paths: use the copied file.
 #   3. Settings -> Configuration -> add 2 keys: catalog = your catalog, schema = your schema. This file reads them
 #      to find your model (inside a pipeline, current_catalog() is not the pipeline's default catalog).
-#   4. Settings -> Pipeline environment -> Edit environment -> Add dependency: mlflow and scikit-learn (same
-#      version as the training notebook printed, e.g. scikit-learn==1.7.2), so the model loads as trained.
+#   4. Settings -> Pipeline environment -> Edit environment -> Add dependency: mlflow and scikit-learn (pin the
+#      version your training notebook printed: scikit-learn==<that version>), so the model loads as trained.
 #   5. Run pipeline.
 
 import json

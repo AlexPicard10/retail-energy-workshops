@@ -159,7 +159,10 @@ Facilitator-only spoiler: the generator planted exactly 3 profiles. Don't say it
 **Ex5.** Create the pipeline from the UI first (**+ New → ETL pipeline**: it is created at once, with the
 *workspace default* catalog and schema, so the catalog/schema button next to the name must be changed), then let
 Genie Code write the file. Add `mlflow` and `scikit-learn` in **Settings → Pipeline environment** (**Save & apply**)
-before Genie Code runs it; applying it on the empty pipeline leaves one harmless "no tables" error. Close the
+before Genie Code runs it; applying it on the empty pipeline leaves one harmless "no tables" error.
+The training prints `sklearn.__version__`; if the model fails to load, pin that exact version in the pipeline
+environment (`scikit-learn==<version>`). A Genie Code remark in Ex4 about a version mismatch with "your
+pipeline" is only a heads-up, not an error. Close the
 Settings panel first: it covers the Genie Code pane. Check the code
 on the projector: `from pyspark import pipelines as dp`, 3 `@dp.expect_or_drop`, the model URI ending in `@champion`,
 and the label map read from the model description. The first update takes 2–5 minutes, so fill the wait with the

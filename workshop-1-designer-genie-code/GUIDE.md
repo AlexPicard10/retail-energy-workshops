@@ -825,7 +825,7 @@ FROM interactions
    5. Registration. With mlflow.set_registry_uri("databricks-uc"), register the logged model in Unity Catalog as <CATALOG>.<SCHEMA>.consumption_classifier. Then, with MlflowClient:
       - set the registered model description to ONE JSON object mapping each cluster id, as a string, to its label, and nothing else, for example {"0": "Green Saver", "1": "Peak Heavy", "2": "Seasonal Spiker"}. The inference pipeline reads it with json.loads;
       - set the alias champion on the new model version.
-      Print the model version, the description and the alias.
+      Print the model version, the description, the alias and sklearn.__version__ (the scoring pipeline must install the same scikit-learn version).
    ```
 
 4. Read the cluster means it prints and apply the label rule yourself: highest mean `peak_consumption_pct` → **Peak Heavy**; of the two others, highest mean `seasonal_ratio` → **Seasonal Spiker**; the last → **Green Saver**.
@@ -1004,7 +1004,7 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
 - **`RESOURCE_DOES_NOT_EXIST` or alias not found**\
   Read the model name in the error. If it is not `<CATALOG>.<SCHEMA>.consumption_classifier` (for example `….default.consumption_classifier`), the code built the name from `current_catalog()` / `current_schema()`, which inside a pipeline are the workspace defaults: ask Genie Code to use the full 3-part names from the prompt. Otherwise check that the model has the alias `champion` (Ex4).
 - **The model fails to load (`No module named mlflow`, or a scikit-learn version warning)**\
-  **Settings → Pipeline environment → Edit environment**: add `mlflow` and `scikit-learn` (pin the version the training printed, e.g. `scikit-learn==1.7.2`), then run again. `%pip install` does not work in pipeline files.
+  **Settings → Pipeline environment → Edit environment**: add `mlflow` and `scikit-learn` (pin the version your training printed: `scikit-learn==<that version>`), then run again. `%pip install` does not work in pipeline files.
 - **`gold_customer_classifications` already exists and is not managed by this pipeline**\
   It came from the fast-forward. In your own schema only: `DROP TABLE <CATALOG>.<SCHEMA>.gold_customer_classifications`, then run the pipeline again.
 - **Schema or type error on the features**\
