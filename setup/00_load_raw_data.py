@@ -113,11 +113,11 @@ INTERACTIONS_SCHEMA = (
     "resolution_time_hours: INT>, metadata: STRUCT<device: STRING, browser: STRING, session_duration_sec: INT>>"
 )
 TABLE_COMMENTS = {
-    "raw_customers": "Bronze copy of raw_customers.csv. target_profile is the generator ground truth: never a model feature.",
-    "raw_consumption": "Bronze copy of raw_consumption.csv: one reading per customer per day, calendar year 2025.",
-    "raw_billing": "Bronze copy of raw_billing.csv: 12 monthly bills per customer.",
-    "raw_tariff_plans": "Bronze copy of raw_tariff_plans.csv: the 11 tariff plans.",
-    "raw_customer_interactions": "Bronze copy of raw_customer_interactions.json (JSON Lines, nested structs).",
+    "raw_customers": "Typed copy of raw_customers.csv, a safety net: Workshop 1 reads the CSV file in the raw_data volume. target_profile is the generator ground truth: never a model feature.",
+    "raw_consumption": "Typed copy of raw_consumption.csv, a safety net (Workshop 1 reads the file in the raw_data volume): one reading per customer per day, calendar year 2025.",
+    "raw_billing": "Typed copy of raw_billing.csv, a safety net (Workshop 1 reads the file in the raw_data volume): 12 monthly bills per customer.",
+    "raw_tariff_plans": "Typed copy of raw_tariff_plans.csv, a safety net (Workshop 1 reads the file in the raw_data volume): the 11 tariff plans.",
+    "raw_customer_interactions": "Typed copy of raw_customer_interactions.json (JSON Lines, nested structs), a safety net: Workshop 1 reads the file in the raw_data volume.",
 }
 
 # Workshop 1 outputs (tier 1 + optional bonus tables) and the Workshop 2 assets built on them (setup/03_w2_assets):

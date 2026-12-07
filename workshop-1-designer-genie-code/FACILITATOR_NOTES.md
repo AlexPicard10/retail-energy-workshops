@@ -100,6 +100,11 @@ installer once with the pinned block on the event workspace; if it fails, bump t
 room to skip the step. The installer calls GitHub's anonymous API (≈ 60 requests per hour per network): if 20 people
 start it at once and some get HTTP 403 or 429, they retry at the break.
 
+**Why `raw_*` tables if Ex1 uses the files?** They are typed copies of the 5 files, kept as a safety net (Designer
+fallback when a file loads badly, the SQL fallbacks, the graduation query) and used by the fast-forward and Workshop 2.
+In Designer's **Browse existing data** they are listed *above* the `raw_data` volume: say out loud "pick the file in the
+volume, not the table". If someone used a table, it is not wrong (same data, already typed); let them carry on.
+
 **Ex1.** Two lessons, both shown on the projector:
 
 1. *The folder trap*: in **Browse existing data**, the **Use this folder** button reads and combines every file in the

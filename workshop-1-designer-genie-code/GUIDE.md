@@ -142,7 +142,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 
 4. In your Git folder open `setup/00_load_raw_data` and connect it to **Serverless**. Check the widgets at the top: `catalog` = `<CATALOG>`, `schema` = `<SCHEMA>`, `mode` = `load`.
 
-5. Click **Run all** (2–3 minutes). The notebook creates your schema, the `raw_data` volume with one subfolder per file, and one `raw_*` table per file, then prints a verification table.
+5. Click **Run all** (2–3 minutes). The notebook creates your schema, the `raw_data` volume with one subfolder per file, and one `raw_*` table per file, then prints a verification table. Workshop 1 builds from the **files** in the volume. The `raw_*` tables are a typed copy kept as a safety net (Designer fallback, SQL fallbacks) and used by Workshop 2.
 
 6. Open your schema in Catalog Explorer: \<CATALOG>.\<SCHEMA> (`<WORKSPACE_URL>/explore/data/<CATALOG>/<SCHEMA>`). You should see the volume `raw_data` and the 5 `raw_*` tables.
 
@@ -202,7 +202,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
 
 3. Check the compute picker in the header: it should show **Serverless**.
 
-4. **[Source]** In the left pane open **Operators** and click **Source**. In its configuration pane click **Browse existing data**, then open **\<CATALOG> › \<SCHEMA>** (the `raw_data` volume is listed after the tables: scroll down, or close the Preview panel at the bottom if the list looks short) **› raw_data › customers** and click the file `raw_customers.csv`. Do **not** click **Use this folder**. The operator takes the file name: click the **Operator name** box at the top of the configuration pane and rename it `customers`.
+4. **[Source]** In the left pane open **Operators** and click **Source**. In its configuration pane click **Browse existing data**, then open **\<CATALOG> › \<SCHEMA>** (the `raw_data` volume is listed after the tables: scroll down, or close the Preview panel at the bottom if the list looks short) **› raw_data › customers** and click the file `raw_customers.csv`. Pick the **file in the volume**, not the `raw_customers` table listed above it: Workshop 1 starts from the raw files (the `raw_*` tables are only a safety net). Do **not** click **Use this folder**. The operator takes the file name: click the **Operator name** box at the top of the configuration pane and rename it `customers`.
 
    *File path:*
 
