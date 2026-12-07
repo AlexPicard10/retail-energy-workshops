@@ -92,6 +92,14 @@ every copy button depends on the right catalog and schema.
 else" (two people with the same login prefix: change the `schema` widget **and** the App profile); the AI Dev Kit
 installer failing (skip it, Genie Code works without the skills).
 
+The skills are the **official Databricks skills** from `github.com/databricks/databricks-agent-skills`. The AI Dev Kit
+notebook is only the way to copy them into `/Users/<user>/.assistant/skills/` for Genie Code (`databricks aitools
+install` targets local coding agents, not Genie Code). The App pins the Databricks source to one release tag
+(`SKILLS_TAG` in `app/src/content/workshop1.ts`, today `v0.2.62`); the MLflow source stays on `main`. **D-1:** run the
+installer once with the pinned block on the event workspace; if it fails, bump the tag (one constant) or tell the
+room to skip the step. The installer calls GitHub's anonymous API (≈ 60 requests per hour per network): if 20 people
+start it at once and some get HTTP 403 or 429, they retry at the break.
+
 **Ex1.** Two lessons, both shown on the projector:
 
 1. *The folder trap*: in **Browse existing data**, the **Use this folder** button reads and combines every file in the

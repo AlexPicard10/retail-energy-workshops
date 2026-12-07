@@ -119,7 +119,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
    <REPO_URL>
    ```
 
-2. Install the Genie Code skills (AI Dev Kit), once per user: in your home folder, open the **⋮** menu → **Import** → **URL**, paste the installer URL and import it. Open the imported notebook, connect it to **Serverless** and click **Run all**.
+2. Optional, once per user: give Genie Code the **official Databricks skills** ([databricks-agent-skills](https://github.com/databricks/databricks-agent-skills)). Genie Code works without them; they add Databricks-specific guidance. The AI Dev Kit installer notebook copies them into `/Users/<USER>/.assistant/skills/`, where Genie Code finds them. In your home folder, open the **⋮** menu → **Import** → **URL**, paste the installer URL and import it.
 
    *AI Dev Kit installer URL:*
 
@@ -127,13 +127,26 @@ Your job: turn those files into a named, quantified call list. On the shipped da
    https://raw.githubusercontent.com/databricks-solutions/ai-dev-kit/main/install_genie_code_skills.py
    ```
 
-3. In your Git folder open `setup/00_load_raw_data` and connect it to **Serverless**. Check the widgets at the top: `catalog` = `<CATALOG>`, `schema` = `<SCHEMA>`, `mode` = `load`.
+3. In the imported notebook, find the cell that starts with `SKILL_SOURCES = [` and replace that block with the one below: it pins the skills to the version tested for this workshop (v0.2.62). Connect the notebook to **Serverless** and click **Run all**.
 
-4. Click **Run all** (2–3 minutes). The notebook creates your schema, the `raw_data` volume with one subfolder per file, and one `raw_*` table per file, then prints a verification table.
+   *Installer cell SKILL_SOURCES, Databricks skills pinned to v0.2.62:*
 
-5. Open your schema in Catalog Explorer: \<CATALOG>.\<SCHEMA> (`<WORKSPACE_URL>/explore/data/<CATALOG>/<SCHEMA>`). You should see the volume `raw_data` and the 5 `raw_*` tables.
+   ```python
+   SKILL_SOURCES = [
+       # Official Databricks skills (github.com/databricks/databricks-agent-skills), pinned for this workshop.
+       {"owner": "databricks", "repo": "databricks-agent-skills", "path": "skills",
+        "skip": {"TEMPLATE", "deprecated"}, "ref": "v0.2.62"},
+       {"owner": "mlflow",     "repo": "skills",                  "path": ""},
+   ]
+   ```
 
-6. Optional: run the row-count query in the SQL editor (`<WORKSPACE_URL>/sql/editor`).
+4. In your Git folder open `setup/00_load_raw_data` and connect it to **Serverless**. Check the widgets at the top: `catalog` = `<CATALOG>`, `schema` = `<SCHEMA>`, `mode` = `load`.
+
+5. Click **Run all** (2–3 minutes). The notebook creates your schema, the `raw_data` volume with one subfolder per file, and one `raw_*` table per file, then prints a verification table.
+
+6. Open your schema in Catalog Explorer: \<CATALOG>.\<SCHEMA> (`<WORKSPACE_URL>/explore/data/<CATALOG>/<SCHEMA>`). You should see the volume `raw_data` and the 5 `raw_*` tables.
+
+7. Optional: run the row-count query in the SQL editor (`<WORKSPACE_URL>/sql/editor`).
 
    *Check: row counts of the raw tables (SQL editor):*
 
@@ -145,7 +158,7 @@ Your job: turn those files into a named, quantified call list. On the shipped da
    UNION ALL SELECT 'raw_customer_interactions', COUNT(*) FROM <CATALOG>.<SCHEMA>.raw_customer_interactions
    ```
 
-7. **You just built** your own schema with the 5 raw files, as a volume and as typed `raw_*` tables. **Why it matters:** everyone works on the same data, and nobody can touch anyone else's.
+8. **You just built** your own schema with the 5 raw files, as a volume and as typed `raw_*` tables. **Why it matters:** everyone works on the same data, and nobody can touch anyone else's.
 
 ### Checkpoints
 
@@ -164,8 +177,8 @@ Your job: turn those files into a named, quantified call list. On the shipped da
   Another attendee already uses that schema name. Change the `schema` widget (for example add a suffix), set the same name in the app profile drawer, and run again.
 - **The Git folder asks for a Git credential**\
   Check the URL (copy it from this page). If the repository is private, your facilitator gives you the credential to add in **Settings → Linked accounts**.
-- **The AI Dev Kit installer fails**\
-  Skip it and carry on: Genie Code works without the skills, they only add Databricks-specific guidance. Retry at the break.
+- **The skills installer fails (for example HTTP 403 or 429 from api.github.com)**\
+  Skip it and carry on: Genie Code works without the skills, they only add Databricks-specific guidance. GitHub limits anonymous downloads to about 60 requests per hour per network, so when the whole room installs at once, retry at the break.
 - **You ran it twice**\
   No problem: the load is idempotent and overwrites the same objects.
 
