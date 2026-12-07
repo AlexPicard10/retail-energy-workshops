@@ -150,7 +150,8 @@ score) for analysis. Spotting that Genie One uses them at step 0 is part of the 
 Every attendee needs their **own** schema: from step 1 on, they write comments and create assets on their own tables.
 A facilitator-owned schema (for example `energy_room`, built with the loader, the fast-forward and
 `setup/03_w2_assets` `all`, with `SELECT` granted to attendees) is useful as the demo and as a reference to compare
-with. Attendees read it but never write to it.
+with. Attendees read it but never write to it. Grant that `SELECT` only after step 0: Genie One's knowledge
+snippets learned on the demo tables reach everyone who can read them, and would warm up the cold baseline.
 
 ## Clean up
 

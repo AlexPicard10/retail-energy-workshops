@@ -342,8 +342,13 @@ scorecard; open it with `?facilitator=1` for the talking points.
 - [ ] **Domain**: you hold MANAGE DISCOVER (account level) to create the "Customer Retention" domain in step 6.
 - [ ] **Certification**: you hold data-steward rights on the `system.certification_status` tag policy, for the
       step-1 demo. Attendees cannot certify.
-- [ ] **Rehearse with a fresh user** (no Genie One history). Genie One recalls your earlier conversations: a
-      rehearsal with your usual account is contaminated by everything you asked before.
+- [ ] **Rehearse with a fresh user** (no Genie One history). Genie One recalls your earlier conversations, and its
+      ontology keeps **knowledge snippets** learned from the SQL, dashboards and agents run on tables you can read
+      (seen 2026-12-07: 20 snippets spelling out the at-risk rule, even after `03_w2_assets base`). There is no API to
+      delete them: with your usual account step 0 is never cold. A fresh schema helps only partly (Genie One then
+      skips snippets of other schemas, but still lists them).
+- [ ] Grant attendees `SELECT` on your demo schema only **after step 0**: snippets learned on it reach anyone who can
+      read it.
 - [ ] Prepare your **demo schema with its agent at least 20 minutes before step 5** (`setup/03_w2_assets`, **Build up
       to step** = `3 · agent`, or `all` for the dashboard too), so you can show the delegation on the projector even if
       attendees' agents are still being indexed.
