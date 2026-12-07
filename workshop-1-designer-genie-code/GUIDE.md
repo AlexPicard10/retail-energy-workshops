@@ -414,56 +414,6 @@ ORDER BY customers DESC
 
 14. **You just built** `gold_customer_energy_profile`: one row per customer, 6 features and the tariff flag, checked by Guardrails. **Why it matters:** it feeds the model and every number of the retention list.
 
-### Copy-paste
-
-**Genie Code prompt · customer energy profile**
-
-```text
-Build the customer energy profile on this canvas. Reuse what is already here: the Source operators consumption and billing, and the operator customer_tariff (customers left-joined to tariff_plans, with is_flat_tariff already computed). Do not change customer_tariff or anything upstream of it, and do not touch the interactions Source.
-
-Result: ONE row per customer (all 10,000 customers of customer_tariff), ending in a Select operator named profile_final with exactly these 16 columns, in this order:
-  customer_id, first_name, last_name, region   (from customer_tariff)
-  avg_daily_kwh            = average of kwh_consumed over all of the customer's daily readings (consumption)
-  peak_consumption_pct     = 100 * sum(peak_kwh) / sum(kwh_billed) (billing)
-  weekend_ratio            = average kwh_consumed on weekend days / average kwh_consumed on weekdays, where weekend = dayofweek(timestamp) IN (1, 7)
-  seasonal_ratio           = average kwh_consumed in November, December, January, February / average kwh_consumed in June, July, August
-  consumption_trend        = average kwh_consumed July to December - average kwh_consumed January to June
-  payment_reliability_pct  = 100 * number of bills with payment_status = 'paid' / number of bills (billing)
-  plan_id, plan_name, plan_type, peak_rate_eur_kwh, off_peak_rate_eur_kwh, is_flat_tariff   (from customer_tariff)
-
-Rules:
-  - The ratios are ratios of AVERAGES, never of sums: a weekend has 2 days and a week 5, winter here has 4 months and summer 3.
-  - Hint: in a Prepare, add conditional columns such as kwh_weekend = CASE WHEN dayofweek(timestamp) IN (1, 7) THEN kwh_consumed END, then average them in an Aggregate (AVG ignores nulls) and divide in a second Prepare.
-  - Aggregate consumption and billing to one row per customer_id BEFORE joining, so that no join multiplies rows.
-  - Start from customer_tariff and LEFT join the two aggregates on customer_id, so that no customer is dropped. Use two separate Join operators with two inputs each, both with Join type Left join: a Join with three or more inputs is always an inner join.
-  - Built-in operators only: Prepare, Aggregate, Join, Select. No SQL or Python operators.
-  - Previews read only the first 1,000 rows of each source (the consumption preview covers just 3 customers), so most feature values are null in preview. That is expected: do not change the joins to "fix" it.
-  - Do not add Guardrails or an Output. I will add them myself.
-```
-
-**Genie Code follow-up · no code operators**
-
-```text
-Replace every SQL or Python operator you created with built-in operators (Prepare, Aggregate, Join, Select) that give the same columns. Keep the same operator names and the final Select profile_final. Do not change customer_tariff or the Sources.
-```
-
-**Check: gold_customer_energy_profile (SQL editor)**
-
-```sql
-SELECT COUNT(*) AS row_count,
-       COUNT(DISTINCT customer_id) AS customers,
-       COUNT_IF(is_flat_tariff) AS flat_tariff_customers,
-       COUNT_IF(peak_consumption_pct >= 75) AS high_peak_customers,
-       COUNT_IF(avg_daily_kwh IS NULL OR avg_daily_kwh <= 0) AS bad_avg_daily_kwh,
-       ROUND(MIN(avg_daily_kwh), 2) AS min_avg_daily_kwh,
-       ROUND(AVG(avg_daily_kwh), 1) AS mean_avg_daily_kwh,
-       ROUND(AVG(weekend_ratio), 2) AS mean_weekend_ratio,
-       ROUND(AVG(seasonal_ratio), 2) AS mean_seasonal_ratio,
-       ROUND(AVG(peak_consumption_pct), 1) AS mean_peak_consumption_pct,
-       ROUND(AVG(payment_reliability_pct), 1) AS mean_payment_reliability_pct
-FROM <CATALOG>.<SCHEMA>.gold_customer_energy_profile
-```
-
 ### Checkpoints
 
 - [ ] `gold_customer_energy_profile` exists with the 16 columns in order, and `is_flat_tariff` is BOOLEAN.
@@ -713,13 +663,7 @@ LEFT JOIN billing_agg b ON b.customer_id = ct.customer_id
 
 14. **You just built** a topic for every distinct message and for every contacted customer, with 375× fewer AI calls. **Why it matters:** "has disputed a bill" is now a column you can join.
 
-### Copy-paste
-
-**Topic labels**
-
-```text
-billing dispute, service outage, tariff inquiry, meter issue, general feedback
-```
+### More to copy
 
 **Genie Code prompt · branch B (optional shortcut)**
 
@@ -730,18 +674,6 @@ Add a second branch from the interactions Source. Do not change the existing bra
 3. End with a Select operator named topics_final with exactly these 4 columns, in this order: customer_id, raw_message, last_interaction_date (= interaction_date converted to a timestamp), topic.
 topic must stay the plain label text, for example "billing dispute", never JSON.
 Built-in operators only (no SQL or Python). Do not add Guardrails or an Output.
-```
-
-**Check: silver_message_topics and gold_customer_topics (SQL editor)**
-
-```sql
-SELECT 'silver_message_topics' AS table_name, COUNT(*) AS row_count, COUNT(DISTINCT raw_message) AS distinct_keys,
-       COUNT_IF(topic IS NULL OR topic NOT IN ('billing dispute', 'service outage', 'tariff inquiry', 'meter issue', 'general feedback')) AS off_label_topics
-FROM <CATALOG>.<SCHEMA>.silver_message_topics
-UNION ALL
-SELECT 'gold_customer_topics', COUNT(*), COUNT(DISTINCT customer_id),
-       COUNT_IF(topic IS NULL OR topic NOT IN ('billing dispute', 'service outage', 'tariff inquiry', 'meter issue', 'general feedback'))
-FROM <CATALOG>.<SCHEMA>.gold_customer_topics
 ```
 
 **Check: topic mix of the latest interactions (SQL editor)**
@@ -902,7 +834,7 @@ FROM interactions
 
 6. Open your model in Catalog Explorer: consumption_classifier (`<WORKSPACE_URL>/explore/data/models/<CATALOG>/<SCHEMA>/consumption_classifier`). It has a version with the alias `champion`, and its description is one JSON object.
 
-7. Run the check in a new cell. If the description is prose rather than a bare JSON object, send the follow-up prompt.
+7. Run the check in a new cell. If the description is prose rather than a bare JSON object, send the follow-up prompt (under **More to copy** at the bottom of this page).
 
    *Check: the registered model (Python cell):*
 
@@ -922,50 +854,12 @@ FROM interactions
 
 8. **You just built** a K-Means model registered in Unity Catalog, with its label map. **Why it matters:** "Peak Heavy" now has one meaning, shared by the pipeline and Workshop 2.
 
-### Copy-paste
-
-**Genie Code prompt · train and register the model**
-
-```text
-In this notebook, write and run the code to train and register a customer consumption classifier. Run each step and show its output before moving to the next one.
-
-0. Setup. First cell: %pip install -U mlflow scikit-learn matplotlib, then a cell with dbutils.library.restartPython() (serverless does not ship MLflow).
-1. Data. Read <CATALOG>.<SCHEMA>.gold_customer_energy_profile (one row per customer, 10,000 rows) into pandas with toPandas(). Keep customer_id aside and use ONLY these 5 feature columns, with these exact names, in this order:
-   avg_daily_kwh, peak_consumption_pct, seasonal_ratio, consumption_trend, payment_reliability_pct
-   Cast the 5 columns to float (the table may store DECIMAL). Do not use any other column: not weekend_ratio (it mostly separates business from home customers, not consumption profiles), not the tariff columns, not the names. The table has no topic columns. Never read raw_customers and never use target_profile: it is the data generator's answer key, not a feature.
-2. Model. A scikit-learn Pipeline: StandardScaler() then KMeans(n_clusters=3, n_init=10, random_state=42). Fit it on the 5 features.
-3. Tracking. Use the MLflow experiment /Users/<USER>/energy_consumption_classifier (create it if needed). In one run, log the parameters, the silhouette score (computed on the scaled features) and the KMeans inertia as metrics, and these 3 figures: a heatmap of the 3 cluster centres x 5 features in real units (not z-scores), boxplots of each feature by cluster, and a 2-D PCA projection of the scaled features coloured by cluster. Log the fitted pipeline with mlflow.sklearn.log_model, with an input example and a signature inferred from the 5 float columns and the predicted cluster ids.
-4. Labels. Compute the mean of each feature per cluster on the training data, then apply this rule exactly:
-   - the cluster with the highest mean peak_consumption_pct is "Peak Heavy";
-   - of the two other clusters, the one with the highest mean seasonal_ratio is "Seasonal Spiker";
-   - the last cluster is "Green Saver".
-   Print the cluster means with each cluster's label, and the number of customers per label.
-5. Registration. With mlflow.set_registry_uri("databricks-uc"), register the logged model in Unity Catalog as <CATALOG>.<SCHEMA>.consumption_classifier. Then, with MlflowClient:
-   - set the registered model description to ONE JSON object mapping each cluster id, as a string, to its label, and nothing else, for example {"0": "Green Saver", "1": "Peak Heavy", "2": "Seasonal Spiker"}. The inference pipeline reads it with json.loads;
-   - set the alias champion on the new model version.
-   Print the model version, the description and the alias.
-```
+### More to copy
 
 **Genie Code follow-up · description must be JSON only**
 
 ```text
 Set the description of the registered model <CATALOG>.<SCHEMA>.consumption_classifier to only the JSON object that maps each cluster id (string) to its label, with no other text, then print it and check that json.loads parses it and that its values are exactly Peak Heavy, Seasonal Spiker and Green Saver.
-```
-
-**Check: the registered model (Python cell)**
-
-```python
-import json
-import mlflow
-from mlflow import MlflowClient
-
-mlflow.set_registry_uri("databricks-uc")
-client = MlflowClient()
-name = "<CATALOG>.<SCHEMA>.consumption_classifier"
-mapping = json.loads(client.get_registered_model(name).description)
-print("cluster -> label:", mapping)
-assert sorted(mapping.values()) == ["Green Saver", "Peak Heavy", "Seasonal Spiker"], "labels are not the 3 business labels"
-print("champion = version", client.get_model_version_by_alias(name, "champion").version)
 ```
 
 ### Checkpoints
@@ -1076,39 +970,6 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
    ```
 
 9. **You just built** a pipeline that scores every customer with the `champion` model. **Why it matters:** retrain, move the alias, and the next update uses the new model with no code change.
-
-### Copy-paste
-
-**Genie Code prompt · inference pipeline**
-
-```text
-In this pipeline (energy_retail_classification_pipeline, serverless, default catalog <CATALOG>, default schema <SCHEMA>), write one Python transformation file that scores every customer with my registered K-Means model. Use the current API: from pyspark import pipelines as dp (not import dlt).
-
-1. Input. A temporary view customer_features that reads <CATALOG>.<SCHEMA>.gold_customer_energy_profile, with these 3 expectations, each with dp.expect_or_drop:
-   - valid_customer_id: customer_id IS NOT NULL
-   - positive_consumption: avg_daily_kwh > 0
-   - valid_reliability: payment_reliability_pct BETWEEN 0 AND 100
-2. Model. Load models:/<CATALOG>.<SCHEMA>.consumption_classifier@champion once with mlflow.pyfunc.spark_udf(spark, model_uri, result_type="int"), after mlflow.set_registry_uri("databricks-uc"). Call it on a struct of the 5 feature columns cast to double, keeping their names, in this order: avg_daily_kwh, peak_consumption_pct, seasonal_ratio, consumption_trend, payment_reliability_pct.
-3. Labels. Do not hard-code the cluster to label mapping. Read it when the pipeline starts from the registered model's description with MlflowClient: the description is one JSON object such as {"0": "Green Saver", "1": "Peak Heavy", "2": "Seasonal Spiker"}. Parse it with json.loads and turn it into a mapping expression on cluster_id.
-4. Output. A materialized view gold_customer_classifications with one row per customer and exactly these columns:
-   customer_id, cluster_id (int), consumption_profile (string: Peak Heavy, Seasonal Spiker or Green Saver), plan_id, plan_name, plan_type, peak_rate_eur_kwh, off_peak_rate_eur_kwh, is_flat_tariff (passed through unchanged).
-Then run the pipeline. When the update has finished, show the number of customers per consumption_profile and the average avg_daily_kwh per profile.
-```
-
-**Check: customers per consumption profile (SQL editor)**
-
-```sql
-SELECT c.consumption_profile,
-       COUNT(*) AS customers,
-       ROUND(AVG(p.avg_daily_kwh), 1) AS avg_daily_kwh,
-       ROUND(AVG(p.peak_consumption_pct), 1) AS peak_consumption_pct,
-       ROUND(AVG(p.seasonal_ratio), 2) AS seasonal_ratio,
-       COUNT_IF(c.is_flat_tariff) AS flat_tariff_customers
-FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
-JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
-GROUP BY c.consumption_profile
-ORDER BY customers DESC
-```
 
 ### Checkpoints
 
@@ -1221,57 +1082,6 @@ ORDER BY customers DESC
    ```
 
 7. **You just built** the retention call list, live from your own tables. **Why it matters:** three signals nobody had joined (profile, tariff, complaint) name the customers to call on Monday.
-
-### Copy-paste
-
-**Graduation · the retention list: count and revenue at stake · SQL editor · solutions/ex7_retention_list.sql**
-
-```sql
--- At risk = Peak Heavy AND flat tariff AND at least one interaction classified 'billing dispute'
-WITH disputers AS (
-  SELECT DISTINCT i.customer_id
-  FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
-  JOIN <CATALOG>.<SCHEMA>.silver_message_topics t ON t.raw_message = i.raw_message
-  WHERE t.topic = 'billing dispute'
-)
-SELECT COUNT(*) AS at_risk_customers,
-       ROUND(SUM(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh), 0) AS revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
-JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
-JOIN disputers d ON d.customer_id = c.customer_id
-WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff
-```
-
-**Graduation · the call list, highest revenue first · SQL editor · solutions/ex7_call_list.sql**
-
-```sql
-WITH disputers AS (
-  SELECT DISTINCT i.customer_id
-  FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
-  JOIN <CATALOG>.<SCHEMA>.silver_message_topics t ON t.raw_message = i.raw_message
-  WHERE t.topic = 'billing dispute'
-)
-SELECT p.customer_id, p.first_name, p.last_name, p.region, p.plan_name,
-       ROUND(p.avg_daily_kwh, 1) AS avg_daily_kwh,
-       ROUND(p.payment_reliability_pct, 0) AS payment_reliability_pct,
-       ROUND(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh, 0) AS annual_revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
-JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
-JOIN disputers d ON d.customer_id = c.customer_id
-WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff
-ORDER BY annual_revenue_at_stake_eur DESC
-```
-
-**Graduation · variant: latest interaction is a billing dispute · SQL editor · solutions/ex7_retention_list_latest_only.sql**
-
-```sql
-SELECT COUNT(*) AS at_risk_customers,
-       ROUND(SUM(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh), 0) AS revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
-JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
-JOIN <CATALOG>.<SCHEMA>.gold_customer_topics t ON t.customer_id = c.customer_id
-WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'billing dispute'
-```
 
 ### Checkpoints
 

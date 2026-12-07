@@ -148,7 +148,7 @@ The tool calls Genie One made, in this order, when we asked the question in this
    WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff
    ```
 
-### Copy-paste
+### More to copy
 
 **Check: row counts of the Workshop 1 outputs (SQL editor)**
 
@@ -157,24 +157,6 @@ SELECT 'gold_customer_energy_profile' AS table_name, COUNT(*) AS row_count FROM 
 UNION ALL SELECT 'silver_message_topics', COUNT(*) FROM <CATALOG>.<SCHEMA>.silver_message_topics
 UNION ALL SELECT 'gold_customer_topics', COUNT(*) FROM <CATALOG>.<SCHEMA>.gold_customer_topics
 UNION ALL SELECT 'gold_customer_classifications', COUNT(*) FROM <CATALOG>.<SCHEMA>.gold_customer_classifications
-```
-
-**the retention list: count and revenue at stake**
-
-```sql
--- At risk = Peak Heavy AND flat tariff AND at least one interaction classified 'billing dispute'
-WITH disputers AS (
-  SELECT DISTINCT i.customer_id
-  FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
-  JOIN <CATALOG>.<SCHEMA>.silver_message_topics t ON t.raw_message = i.raw_message
-  WHERE t.topic = 'billing dispute'
-)
-SELECT COUNT(*) AS at_risk_customers,
-       ROUND(SUM(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh), 0) AS revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
-JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
-JOIN disputers d ON d.customer_id = c.customer_id
-WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff
 ```
 
 **variant: latest interaction is a billing dispute**
@@ -233,7 +215,7 @@ WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'b
 
 6. Set the same catalog and schema in this app's profile drawer, so every Workshop 2 step points at your tables.
 
-### Copy-paste
+### More to copy
 
 **Check: row counts of the Workshop 1 outputs (SQL editor)**
 
@@ -306,32 +288,6 @@ UNION ALL SELECT 'gold_customer_classifications', COUNT(*) FROM <CATALOG>.<SCHEM
 
 4. Read the answer, then expand the steps Genie One shows (what it searched, which assets it opened, the SQL it ran). Fill in this step's row of the **scorecard**: the definition of "at risk" it used, the number of customers, the revenue, the offer, and whether it delegated to your Genie Agent.
 
-### Copy-paste
-
-**Paste into a NEW Genie One chat (every time)**
-
-```text
-Start from scratch and do not reuse my earlier conversations. Look only at the data and assets of <CATALOG>.<SCHEMA> (tables, metric views, dashboards and Genie agents built on it): who are our at-risk customers, how much annual revenue is at stake in each region, and what retention offer should we make to each of them?
-```
-
-**the retention list: count and revenue at stake**
-
-```sql
--- At risk = Peak Heavy AND flat tariff AND at least one interaction classified 'billing dispute'
-WITH disputers AS (
-  SELECT DISTINCT i.customer_id
-  FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
-  JOIN <CATALOG>.<SCHEMA>.silver_message_topics t ON t.raw_message = i.raw_message
-  WHERE t.topic = 'billing dispute'
-)
-SELECT COUNT(*) AS at_risk_customers,
-       ROUND(SUM(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh), 0) AS revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
-JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
-JOIN disputers d ON d.customer_id = c.customer_id
-WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff
-```
-
 ### Checkpoints
 
 - [ ] `03_w2_assets` ends with no ❌ (a ⚠️ about certification is expected: students cannot certify).
@@ -399,22 +355,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 7. Read the answer, then expand the steps Genie One shows (what it searched, which assets it opened, the SQL it ran). Fill in this step's row of the **scorecard**: the definition of "at risk" it used, the number of customers, the revenue, the offer, and whether it delegated to your Genie Agent.
 
-### Copy-paste
-
-**Comments in one go (SQL editor) · same texts as setup/03_w2_assets step 1**
-
-```sql
-COMMENT ON TABLE <CATALOG>.<SCHEMA>.gold_customer_classifications IS 'One row per customer: the customer segment scored by the K-Means model consumption_classifier, with the tariff plan of the customer.';
-COMMENT ON TABLE <CATALOG>.<SCHEMA>.silver_message_topics IS 'Topic of each distinct customer message (one row per raw_message). Join raw_customer_interactions on raw_message to get the topic of every interaction.';
-COMMENT ON TABLE <CATALOG>.<SCHEMA>.gold_customer_topics IS 'Latest interaction only: one row per contacted customer with the topic of their most recent message.';
-COMMENT ON TABLE <CATALOG>.<SCHEMA>.ref_retention_offers IS 'Reference table, one row per consumption_profile. Join key: consumption_profile (= gold_customer_classifications.consumption_profile); offer_plan_id = raw_tariff_plans.plan_id.';
-ALTER TABLE <CATALOG>.<SCHEMA>.raw_customers ALTER COLUMN churn_risk_score COMMENT 'Synthetic score from the data generator, not a business KPI: do not use it for analysis.';
-ALTER TABLE <CATALOG>.<SCHEMA>.raw_customers ALTER COLUMN target_profile COMMENT 'Generator ground truth (peak_heavy / seasonal_spiker / green_saver): never use it, neither for analysis nor as a model feature.';
-ALTER TABLE <CATALOG>.<SCHEMA>.gold_customer_classifications ALTER COLUMN consumption_profile COMMENT 'Customer segment from the K-Means model: Peak Heavy = high share of consumption at peak hours; Seasonal Spiker = strong winter peaks; Green Saver = low, steady consumption.';
-ALTER TABLE <CATALOG>.<SCHEMA>.gold_customer_classifications ALTER COLUMN is_flat_tariff COMMENT 'True when the plan\'s peak and off-peak prices differ by less than 0.02 EUR/kWh (a flat tariff).';
-ALTER TABLE <CATALOG>.<SCHEMA>.gold_customer_energy_profile ALTER COLUMN is_flat_tariff COMMENT 'True when the plan\'s peak and off-peak prices differ by less than 0.02 EUR/kWh (a flat tariff).';
-ALTER TABLE <CATALOG>.<SCHEMA>.silver_message_topics ALTER COLUMN topic COMMENT 'One of: billing dispute, service outage, tariff inquiry, meter issue, general feedback.';
-```
+### More to copy
 
 **Check: the comments now on your tables (SQL editor)**
 
@@ -472,7 +413,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
    mv_customer_value
    ```
 
-2. The editor opens on **UI**: switch it to **YAML**, replace the whole prefilled text (`version: '1.1'`) with the definition below, and click **Save**. Or run the one-statement version in the SQL editor: same definition.
+2. The editor opens on **UI**: switch it to **YAML**, replace the whole prefilled text (`version: '1.1'`) with the definition below, and click **Save**. Or run the one-statement version (under **More to copy** at the bottom of this page) in the SQL editor: same definition.
 
    *Metric view definition (YAML):*
 
@@ -552,58 +493,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 7. Read the answer, then expand the steps Genie One shows (what it searched, which assets it opened, the SQL it ran). Fill in this step's row of the **scorecard**: the definition of "at risk" it used, the number of customers, the revenue, the offer, and whether it delegated to your Genie Agent.
 
-### Copy-paste
-
-**Metric view definition (YAML)**
-
-```yaml
-version: 1.1
-comment: "One row per customer with segment, tariff and billing-dispute flag, and the consumption value measures. Built by hand in Workshop 2 step 2."
-source: |
-  SELECT p.customer_id, p.region, k.consumption_profile, p.plan_name, p.is_flat_tariff,
-         p.avg_daily_kwh, p.peak_rate_eur_kwh, d.customer_id IS NOT NULL AS has_disputed_bill
-  FROM <CATALOG>.<SCHEMA>.gold_customer_energy_profile p
-  JOIN <CATALOG>.<SCHEMA>.gold_customer_classifications k ON k.customer_id = p.customer_id
-  LEFT JOIN (SELECT DISTINCT i.customer_id
-             FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
-             JOIN <CATALOG>.<SCHEMA>.silver_message_topics s ON s.raw_message = i.raw_message
-             WHERE s.topic = 'billing dispute') d ON d.customer_id = p.customer_id
-dimensions:
-  - name: region
-    expr: region
-    comment: "Region of the customer."
-  - name: consumption_profile
-    expr: consumption_profile
-    comment: "Customer segment from the K-Means model: Peak Heavy, Seasonal Spiker or Green Saver."
-    display_name: "Customer segment"
-  - name: plan_name
-    expr: plan_name
-    comment: "Name of the customer's tariff plan."
-  - name: is_flat_tariff
-    expr: is_flat_tariff
-    comment: "True when the plan's peak and off-peak prices differ by less than 0.02 EUR/kWh."
-    display_name: "Flat tariff"
-  - name: has_disputed_bill
-    expr: has_disputed_bill
-    comment: "True when at least one of the customer's interactions has a message whose topic is billing dispute."
-    display_name: "Disputed a bill"
-measures:
-  - name: customers
-    expr: COUNT(1)
-    comment: "Number of customers."
-    display_name: "Customers"
-  - name: revenue_at_stake_eur
-    expr: SUM(avg_daily_kwh * 365 * peak_rate_eur_kwh)
-    comment: "Annual revenue at stake in EUR per year: average daily consumption (kWh) x 365 x the plan's peak rate (EUR/kWh)."
-    display_name: "Annual revenue at stake (EUR)"
-    synonyms: ["revenue at risk", "money on the table", "annual revenue at stake"]
-    format:
-      type: currency
-      currency_code: EUR
-      decimal_places:
-        type: max
-        places: 0
-```
+### More to copy
 
 **Create the metric view in one statement (SQL editor)**
 
@@ -657,17 +547,6 @@ measures:
         type: max
         places: 0
 $$
-```
-
-**Query the metric view (SQL editor)**
-
-```sql
-SELECT region,
-       MEASURE(customers) AS customers,
-       ROUND(MEASURE(revenue_at_stake_eur), 0) AS revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.mv_customer_value
-GROUP BY region
-ORDER BY revenue_at_stake_eur DESC
 ```
 
 ### Checkpoints
@@ -786,64 +665,6 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 10. Do not **Share** the agent with anybody: everyone has their own. Genie One needs time to index it, which is why the dashboard comes next.
 
-### Copy-paste
-
-**Agent data: 5 tables + 1 metric view**
-
-```text
-<CATALOG>.<SCHEMA>.gold_customer_classifications
-<CATALOG>.<SCHEMA>.gold_customer_energy_profile
-<CATALOG>.<SCHEMA>.ref_retention_offers
-<CATALOG>.<SCHEMA>.silver_message_topics
-<CATALOG>.<SCHEMA>.raw_customer_interactions
-<CATALOG>.<SCHEMA>.mv_customer_value
-```
-
-**Agent instructions (text)**
-
-```text
-At-risk customer (retention team rule): consumption_profile = 'Peak Heavy' AND is_flat_tariff = true AND the customer has EVER disputed a bill, i.e. at least one interaction in raw_customer_interactions whose raw_message has topic 'billing dispute' in silver_message_topics (has_disputed_bill = true in mv_customer_value). Do not use gold_customer_topics for this (latest interaction only). Never use raw_customers.churn_risk_score or target_profile.
-Revenue at stake = the measure revenue_at_stake_eur of the metric view mv_customer_value (MEASURE(revenue_at_stake_eur)), in EUR per year. Do not compute it from bills.
-Retention offer policy: each customer gets the offer of their segment, ref_retention_offers joined on consumption_profile; give offer_name and action.
-```
-
-**Example SQL 1 · "List the at-risk customers with their retention offer"**
-
-```sql
-SELECT k.customer_id, p.first_name, p.last_name, p.region, k.plan_name,
-       ROUND(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh, 0) AS annual_revenue_at_stake_eur,
-       o.offer_name, o.action
-FROM <CATALOG>.<SCHEMA>.gold_customer_classifications k
-JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = k.customer_id
-JOIN <CATALOG>.<SCHEMA>.ref_retention_offers o ON o.consumption_profile = k.consumption_profile
-WHERE k.consumption_profile = 'Peak Heavy'
-  AND k.is_flat_tariff
-  AND k.customer_id IN (SELECT i.customer_id
-                        FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
-                        JOIN <CATALOG>.<SCHEMA>.silver_message_topics s ON s.raw_message = i.raw_message
-                        WHERE s.topic = 'billing dispute')
-ORDER BY annual_revenue_at_stake_eur DESC
-```
-
-**Example SQL 2 · "How many at-risk customers and how much revenue at stake by region?"**
-
-```sql
-SELECT region,
-       MEASURE(customers) AS at_risk_customers,
-       ROUND(MEASURE(revenue_at_stake_eur), 0) AS annual_revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.mv_customer_value
-WHERE consumption_profile = 'Peak Heavy' AND is_flat_tariff AND has_disputed_bill
-GROUP BY region
-ORDER BY annual_revenue_at_stake_eur DESC
-```
-
-**Agent sample questions**
-
-```text
-Who are our at-risk customers and what should we offer them?
-How much annual revenue is at stake in each region?
-```
-
 ### Checkpoints
 
 - [ ] The agent answers with your truth (≈ 86 customers · ≈ €303,199 a year on the shipped data) and the offer *Offre Heures Creuses Plus* for Peak Heavy customers.
@@ -907,28 +728,6 @@ How much annual revenue is at stake in each region?
 
 6. Click **View published**, then open **Genie Code** at the top right: on a dashboard it answers questions about this dashboard. Ask: "Which region has the most revenue at stake?".
 
-### Copy-paste
-
-**Dashboard dataset 1 · "At-risk customers by region"**
-
-```sql
-SELECT region, MEASURE(customers) AS customers, MEASURE(revenue_at_stake_eur) AS revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.mv_customer_value
-WHERE consumption_profile = 'Peak Heavy' AND is_flat_tariff AND has_disputed_bill
-GROUP BY region
-ORDER BY revenue_at_stake_eur DESC
-```
-
-**Dashboard dataset 2 · "Customers by segment"**
-
-```sql
-SELECT consumption_profile, is_flat_tariff, has_disputed_bill, MEASURE(customers) AS customers,
-       MEASURE(revenue_at_stake_eur) AS revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.mv_customer_value
-GROUP BY ALL
-ORDER BY consumption_profile, is_flat_tariff, has_disputed_bill
-```
-
 ### Checkpoints
 
 - [ ] The two counters show your truth (≈ 86 customers · ≈ €303,199 a year).
@@ -968,14 +767,6 @@ ORDER BY consumption_profile, is_flat_tariff, has_disputed_bill
 3. In the steps of the answer, look for the delegation to your Genie Agent (a call to the agent, `ask_genie_space`). The answer quotes its numbers.
 
 4. Read the answer, then expand the steps Genie One shows (what it searched, which assets it opened, the SQL it ran). Fill in this step's row of the **scorecard**: the definition of "at risk" it used, the number of customers, the revenue, the offer, and whether it delegated to your Genie Agent.
-
-### Copy-paste
-
-**Paste into a NEW Genie One chat (every time)**
-
-```text
-Start from scratch and do not reuse my earlier conversations. Look only at the data and assets of <CATALOG>.<SCHEMA> (tables, metric views, dashboards and Genie agents built on it): who are our at-risk customers, how much annual revenue is at stake in each region, and what retention offer should we make to each of them?
-```
 
 ### Checkpoints
 
@@ -1063,7 +854,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 4. The page now shows a **Draft** badge. Never click **Publish**: a draft is used only in your own Genie One conversations, a published Page reaches every user of the account.
 
-5. Create **Revenue at stake** the same way (its description and synonyms are in the payloads below).
+5. Create **Revenue at stake** the same way (its description and synonyms are under **More to copy** at the bottom of this page).
 
    *Page "Revenue at stake" · body (Markdown):*
 
@@ -1107,35 +898,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 9. Read the answer, then expand the steps Genie One shows (what it searched, which assets it opened, the SQL it ran). Fill in this step's row of the **scorecard**: the definition of "at risk" it used, the number of customers, the revenue, the offer, and whether it delegated to your Genie Agent.
 
-### Copy-paste
-
-**Page "At-risk customer" · description, then the synonyms (one per Add synonym)**
-
-```text
-Retail energy: the official definition of a customer at risk of leaving.
-
-customer at risk
-churn risk customer
-customers we might lose
-retention target
-call list
-```
-
-**Page "At-risk customer" · body (Markdown)**
-
-```text
-# At-risk customer
-
-An **at-risk customer** is a customer who meets **all three** conditions:
-
-1. **Peak Heavy** segment: `consumption_profile = 'Peak Heavy'` in `gold_customer_classifications` (the K-Means model's segment).
-2. **Flat tariff**: `is_flat_tariff = true` (peak and off-peak prices differ by less than 0.02 EUR/kWh), so they get no reward for shifting load.
-3. **Has ever disputed a bill**: at least one of their interactions has a message whose topic is `billing dispute` (`has_disputed_bill = true` in the metric view `mv_customer_value`, or `raw_customer_interactions` joined to `silver_message_topics` on `raw_message`).
-
-Do **not** use `churn_risk_score` or `target_profile` from `raw_customers`: they are synthetic fields of the data generator.
-
-Owner: Retention team.
-```
+### More to copy
 
 **Page "Revenue at stake" · description, then the synonyms (one per Add synonym)**
 
@@ -1148,20 +911,6 @@ annual revenue at stake
 revenue we could lose
 ```
 
-**Page "Revenue at stake" · body (Markdown)**
-
-```text
-# Revenue at stake
-
-The **annual revenue at stake** of a customer, in EUR per year, is:
-
-`avg_daily_kwh * 365 * peak_rate_eur_kwh`
-
-It is the governed measure `revenue_at_stake_eur` of the metric view `mv_customer_value`. For a group of customers (for example the at-risk customers of a region), sum it over those customers. Do not use bill amounts from `raw_billing`.
-
-Owner: Retention team.
-```
-
 **Page "Retention offer policy" · description, then the synonyms (one per Add synonym)**
 
 ```text
@@ -1171,26 +920,6 @@ retention offer
 next best offer
 what to offer
 retention playbook
-```
-
-**Page "Retention offer policy" · body (Markdown)**
-
-```text
-# Retention offer policy
-
-The retention offer of a customer depends on their **segment** (`consumption_profile`). The policy is the table `ref_retention_offers`, joined on `consumption_profile`:
-
-- **Peak Heavy** → *Offre Heures Creuses Plus* (PLAN-06): switch to the off-peak plan + smart-meter coaching to move peak usage off-peak.
-- **Seasonal Spiker** → *Offre Fixe 24 Mois* (PLAN-03): 24-month fixed price + winter payment smoothing.
-- **Green Saver** → *Offre Verte Premium* (PLAN-05): 100% green plan + loyalty bonus.
-
-Owner: Retention team.
-```
-
-**Paste into a NEW Genie One chat (every time)**
-
-```text
-Start from scratch and do not reuse my earlier conversations. Look only at the data and assets of <CATALOG>.<SCHEMA> (tables, metric views, dashboards and Genie agents built on it): who are our at-risk customers, how much annual revenue is at stake in each region, and what retention offer should we make to each of them?
 ```
 
 ### Checkpoints
@@ -1258,14 +987,6 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
    ```
 
 8. Not keeping your work? Run `setup/00_load_raw_data` with `mode` = `teardown_w1`: it removes the metric view, `ref_retention_offers`, your agent, your "Retention cockpit" dashboard and the Workshop 1 outputs, and keeps the raw data. Delete your three draft Pages yourself (**More actions → Delete**).
-
-### Copy-paste
-
-**The unseen question (NEW chat)**
-
-```text
-Start from scratch and do not reuse my earlier conversations. Look only at the data and assets of <CATALOG>.<SCHEMA> (tables, metric views, dashboards and Genie agents built on it): Which region has the most money on the table from customers we might lose, and what should the call centre tell them?
-```
 
 ### Checkpoints
 
