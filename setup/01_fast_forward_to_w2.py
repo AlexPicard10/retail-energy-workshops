@@ -14,9 +14,10 @@
 # MAGIC | `gold_customer_classifications` | Ex5, Lakeflow pipeline | batch scoring with `@champion` + labels read from the model description |
 # MAGIC
 # MAGIC **Before**: run `00_load_raw_data` (mode `load`) for the same catalog and schema.
-# MAGIC **How**: attach to **Serverless**, check the widgets, **Run all** (≈ 5 minutes). The last cell runs
-# MAGIC `02_validate_contract` and fails if a check is ❌. Re-running is safe (tables are replaced; the model gets a new
-# MAGIC version and `champion` moves to it).
+# MAGIC **How**: attach to **Serverless**, check the widgets, **Run all** (≈ 5 minutes). After Workshop 1 it also
+# MAGIC deletes your Ex5 pipeline: its materialized view must become a table (the code stays in your home folder).
+# MAGIC The last cell runs `02_validate_contract` and fails if a check is ❌. Re-running is safe (tables are
+# MAGIC replaced; the model gets a new version and `champion` moves to it).
 # MAGIC
 # MAGIC **topic_mode**: `ai` (default) calls `ai_classify` (Foundation Model APIs). Use `deterministic` if AI Functions are
 # MAGIC unavailable or rate-limited: each message's `interaction.category` is mapped to one of the 5 labels.
@@ -112,6 +113,76 @@ if _missing:
 for _t, _n in _raw.items():
     _c = spark.table(q(_t)).count()
     print(f"  {'✓' if _c == _n else '⚠️'} {_t}: {_c:,} rows" + ("" if _c == _n else f" (expected {_n:,})"))
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Pre-check: Workshop 1 outputs owned by a pipeline
+# MAGIC
+# MAGIC After Workshop 1, `gold_customer_classifications` is the **materialized view** of your pipeline
+# MAGIC `energy_retail_classification_pipeline`. A pipeline-owned view cannot be dropped or overwritten, and Workshop 2
+# MAGIC needs a plain table (comments, certification). So the fast-forward **deletes that pipeline** first, only if you
+# MAGIC created it and it publishes to this catalog.schema, then drops the view. The pipeline's code stays in your home
+# MAGIC folder. The Designer outputs are plain tables: they are simply replaced below.
+
+# COMMAND ----------
+
+import time
+
+TIER1_OUTPUTS = ["gold_customer_energy_profile", "silver_message_topics", "gold_customer_topics",
+                 "gold_customer_classifications"]
+_DROP_VERB = {"MATERIALIZED_VIEW": "MATERIALIZED VIEW", "STREAMING_TABLE": "TABLE", "VIEW": "VIEW"}
+
+
+def _rest(method: str, path: str, **kwargs) -> dict:
+    return w.api_client.do(method, path, **kwargs) or {}
+
+
+def _table_info(name: str):
+    try:
+        return _rest("GET", f"/api/2.1/unity-catalog/tables/{CATALOG}.{SCHEMA}.{name}")
+    except NotFound:
+        return None
+
+
+for _name in TIER1_OUTPUTS:
+    _info = _table_info(_name)
+    if not _info:
+        continue
+    _kind = _info.get("table_type") or ""
+    _pid = _info.get("pipeline_id") or (_info.get("properties") or {}).get("pipelines.pipelineId")
+    if not _pid and _kind not in _DROP_VERB:
+        continue  # a plain table: replaced below
+    if _pid:
+        try:
+            _p = _rest("GET", f"/api/2.0/pipelines/{_pid}")
+        except NotFound:
+            _p = None  # the pipeline is already gone: only the view is left
+        if _p:
+            _spec = _p.get("spec") or {}
+            _creator = _p.get("creator_user_name") or ""
+            _target = (_spec.get("catalog"), _spec.get("schema") or _spec.get("target"))
+            if _creator.lower() != ME.lower() or _target != (CATALOG, SCHEMA):
+                raise RuntimeError(
+                    f"{_name} belongs to the pipeline '{_p.get('name')}' (creator {_creator}, target "
+                    f"{_target[0]}.{_target[1]}). The fast-forward only deletes your own pipeline for this schema: "
+                    "use your own schema, or delete that pipeline in Jobs & Pipelines and run again.")
+            _rest("DELETE", f"/api/2.0/pipelines/{_pid}", query={"cascade": "true"})
+            print(f"  ✓ pipeline '{_p.get('name')}' ({_pid}) deleted; its code stays in "
+                  f"{_spec.get('root_path') or 'your home folder'}")
+    _verb = _DROP_VERB.get(_kind, "MATERIALIZED VIEW")
+    for _attempt in range(24):  # the pipeline deletion releases its datasets within seconds to a minute
+        if not _table_info(_name):
+            break
+        try:
+            spark.sql(f"DROP {_verb} IF EXISTS {q(_name)}")
+            break
+        except Exception as e:
+            if _attempt == 23:
+                raise RuntimeError(f"Could not drop {_name} ({_kind}): {str(e).splitlines()[0]}") from None
+            time.sleep(5)
+    print(f"  ✓ {_kind.lower().replace('_', ' ') or 'object'} {_name} removed: rebuilt below as a table")
+print("✓ no pipeline-owned Workshop 1 output left")
 
 # COMMAND ----------
 

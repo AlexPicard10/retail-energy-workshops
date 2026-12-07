@@ -113,6 +113,11 @@ EXISTING = {t.name: (t.table_type.value if t.table_type else "") for t in
 _missing = [t for t in TIER1 + ["raw_customers", "raw_customer_interactions"] if t not in EXISTING]
 if _missing:
     raise RuntimeError(f"Missing {_missing} in {CATALOG}.{SCHEMA}: finish Workshop 1 or run setup/01_fast_forward_to_w2.")
+_not_tables = [t for t in TIER1 if EXISTING.get(t) not in ("MANAGED", "EXTERNAL")]
+if _not_tables:
+    raise RuntimeError(f"{_not_tables} must be plain tables, not {[EXISTING[t] for t in _not_tables]} (after Workshop 1, "
+                       "gold_customer_classifications is your pipeline's materialized view). Run setup/00_load_raw_data "
+                       "then setup/01_fast_forward_to_w2 first (Workshop 2 · Start here): it rebuilds them as tables.")
 
 WAREHOUSE_ID = dbutils.widgets.get("warehouse_id").strip()
 if STEP >= 3 and not WAREHOUSE_ID:  # dashboards and agents need a warehouse: prefer a running serverless one

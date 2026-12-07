@@ -18,15 +18,14 @@ notebooks fill catalog and schema in as widgets for you.
 
 ## Before you start
 
-- **Your schema satisfies the Workshop 1 contract.** Pick one entry path (both end with no ❌):
-
-  | You… | Entry path | Time |
-  |---|---|---|
-  | finished Workshop 1 in your schema | **A · validate**: open `setup/02_validate_contract`, **Run all** | ≈ 2 min |
-  | did not do Workshop 1, or want a clean start | **B · load + fast-forward**: `setup/00_load_raw_data` (mode `load`), then `setup/01_fast_forward_to_w2` (`topic_mode = ai`) | ≈ 6 min |
+- **Your schema is rebuilt for Workshop 2, the same way for everybody** (≈ 8 min), whether you did Workshop 1 or
+  not: `setup/00_load_raw_data` (mode `load`, safe to re-run), then `setup/01_fast_forward_to_w2` (`topic_mode = ai`).
+  Its last cell runs `setup/02_validate_contract` and fails on any ❌. After Workshop 1 it replaces your Workshop 1
+  outputs and deletes your Ex5 pipeline: its materialized view `gold_customer_classifications` must become a plain
+  table (the pipeline code stays in your home folder).
 
   Then run `setup/03_w2_assets` with **Build up to step** = `base`. It adds the offers table `ref_retention_offers` and
-  resets the metadata, so entry A and entry B start Workshop 2 from the same place.
+  resets the metadata, so everybody starts Workshop 2 from the same place.
 - **A SQL warehouse.** Genie One, the metric view, the dashboard and the agent run on the workshop SQL warehouse. You
   need `CAN USE` on it. If Genie One says it has no warehouse, ask the facilitator.
 - **Genie One.** Open it from the workspace (`<WORKSPACE_URL>/one`) and check that you can start a chat.
@@ -148,9 +147,9 @@ score) for analysis. Spotting that Genie One uses them at step 0 is part of the 
 ## Facilitator: shared demo schema
 
 Every attendee needs their **own** schema: from step 1 on, they write comments and create assets on their own tables.
-A facilitator-owned schema (for example `energy_room`, built with entry B and `setup/03_w2_assets` `all`, with
-`SELECT` granted to attendees) is useful as the demo and as a reference to compare with. Attendees read it but never
-write to it.
+A facilitator-owned schema (for example `energy_room`, built with the loader, the fast-forward and
+`setup/03_w2_assets` `all`, with `SELECT` granted to attendees) is useful as the demo and as a reference to compare
+with. Attendees read it but never write to it.
 
 ## Clean up
 
@@ -158,7 +157,7 @@ write to it.
 
 - `mode = teardown_w1` removes the Workshop 1 outputs **and the Workshop 2 assets built on them**: the metric view
   `mv_customer_value`, `ref_retention_offers`, the "Retention cockpit" dashboard and the "Retention Analyst" agent.
-  The raw data stays, so you can start again with entry B.
+  The raw data stays, so you can start again with the fast-forward.
 - `mode = teardown_all`, with your schema name typed in the `confirm` widget, drops the whole schema and removes the
   same dashboard and agent.
 

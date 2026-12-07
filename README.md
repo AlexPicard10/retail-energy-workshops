@@ -22,10 +22,11 @@ content and has no data access. Progress is kept in the browser.
    [`workshop-1-designer-genie-code/GUIDE.md`](workshop-1-designer-genie-code/GUIDE.md).
 4. Finish with `setup/02_validate_contract`: every check should be ✅.
 
-## Run Workshop 2 without Workshop 1
+## Start Workshop 2 (with or without Workshop 1)
 
-Run `setup/00_load_raw_data`, then `setup/01_fast_forward_to_w2` (it builds every Workshop 1 output), then
-`setup/02_validate_contract`. See [`workshop-2-aibi-genie/README.md`](workshop-2-aibi-genie/README.md).
+Everybody starts from the same schema: run `setup/00_load_raw_data`, then `setup/01_fast_forward_to_w2` (it builds
+every Workshop 1 output and runs `setup/02_validate_contract`). After Workshop 1 it replaces your Workshop 1 outputs.
+See [`workshop-2-aibi-genie/README.md`](workshop-2-aibi-genie/README.md).
 
 ## Clean up
 

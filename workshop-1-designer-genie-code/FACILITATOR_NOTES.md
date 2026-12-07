@@ -325,8 +325,9 @@ scorecard; open it with `?facilitator=1` for the talking points.
 
 ## W1. Before the event
 
-- [ ] Each attendee's schema passes `setup/02_validate_contract` (entry A after Workshop 1, or entry B: load +
-      fast-forward). Late arrivals: entry B takes about 8 minutes, start it while you introduce the workshop.
+- [ ] One start for everybody, after Workshop 1 or not: `00_load_raw_data` + `01_fast_forward_to_w2` (≈ 8 min, its
+      last cell runs `02_validate_contract`). Start it while you introduce the workshop. After Workshop 1 it deletes
+      the attendee's Ex5 pipeline: a pipeline-owned materialized view cannot become the plain table Workshop 2 needs.
 - [ ] Attendees have **CAN USE** on the workshop SQL warehouse (Genie One, the agent and the dashboard all need one).
 - [ ] **Genie budget (D-7)**: Genie One and Genie Agents can be capped by an **account budget** (a Unity Gateway
       budget on the tag `databricks-product = genie`, with **Block usage** and per-user thresholds; see the Databricks
@@ -351,7 +352,7 @@ scorecard; open it with `?facilitator=1` for the talking points.
 
 | Clock | Step | Min | Watch out for |
 |---|---|---|---|
-| 0:00 | Start here: entry A (validate) or B (load + fast-forward) | 10 | B takes ≈ 8 min: start it first |
+| 0:00 | Start here: load + fast-forward, for everybody | 10 | ≈ 8 min: start it first, introduce meanwhile |
 | 0:10 | 0 · Baseline (`03_w2_assets` `step = base`, first ask) | 10 | everyone pastes the **whole** text in a **new** chat |
 | 0:20 | 1 · Comments (+ your certification demo) | 15 | meaning only, no business rule |
 | 0:35 | 2 · Metric view | 15 | ask only once it is a few minutes old |

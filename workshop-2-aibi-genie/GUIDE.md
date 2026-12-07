@@ -15,8 +15,7 @@
 - [Start here](#start-here)
 - [The re-ask ritual](#the-re-ask-ritual)
 - [How Genie One uses context](#how-genie-one-uses-context)
-- [Entry A · After Workshop 1: validate your schema](#entry-a--after-workshop-1-validate-your-schema)
-- [Entry B · Fresh start: load and fast-forward](#entry-b--fresh-start-load-and-fast-forward)
+- [Start · Rebuild your schema for Workshop 2](#start--rebuild-your-schema-for-workshop-2)
 - [Step 0 · Baseline: ask Genie One cold](#step-0--baseline-ask-genie-one-cold)
 - [Step 1 · Comments: say what the data means](#step-1--comments-say-what-the-data-means)
 - [Step 2 · Metric view: one governed revenue formula](#step-2--metric-view-one-governed-revenue-formula)
@@ -51,12 +50,9 @@ Your job: teach it one asset at a time, and re-ask after each step, until it giv
 
 ## Start here
 
-Workshop 2 teaches **Genie One** your business. You ask it one question, "who are our at-risk customers, how much revenue is at stake per region and what should we offer them?", then add context to the platform one asset at a time (comments, a metric view, a Genie Agent, a dashboard, a domain, Pages) and ask again after each step. It starts from the tables and the model of Workshop 1: play it **after Workshop 1** or **on its own** (the fast-forward builds the same outputs in about 8 minutes). Either way, finish this page with `setup/02_validate_contract` showing no ❌, then go to step 0.
+Workshop 2 teaches **Genie One** your business. You ask it one question, "who are our at-risk customers, how much revenue is at stake per region and what should we offer them?", then add context to the platform one asset at a time (comments, a metric view, a Genie Agent, a dashboard, a domain, Pages) and ask again after each step. It starts from the tables and the model of Workshop 1, rebuilt the same way for everybody: after Workshop 1 or on its own, run the loader and the fast-forward below (about 8 minutes), then go to step 0.
 
-- **A · Validate my Workshop 1 schema**: You finished Workshop 1 in your own schema (about 2 minutes). → section `Entry A · After Workshop 1: validate your schema`
-- **B · Load and fast-forward**: You did not do Workshop 1, or you want a clean start (about 8 minutes). → section `Entry B · Fresh start: load and fast-forward`
-
-**Room option.** If your facilitator prepared a shared schema `energy_room` (loaded and fast-forwarded once, read-only for attendees), there is nothing to run: set the schema to `energy_room` wherever a Workshop 2 step **reads** data, and keep your own schema for everything you **create** (metric views, dashboards, Genie agents). Never write to `energy_room`. To check it, run `setup/02_validate_contract` with **Schema** = `energy_room`: it only reads.
+- **Rebuild my schema: load + fast-forward**: Everybody, whether you did Workshop 1 or not (about 8 minutes). It replaces your Workshop 1 outputs with the reference build. → section `Start · Rebuild your schema for Workshop 2`
 
 ## The re-ask ritual
 
@@ -102,98 +98,11 @@ The tool calls Genie One made, in this order, when we asked the question in this
 - New assets need time to be indexed before Genie One finds them: a metric view after a few minutes, a Genie Agent after about **15–20 minutes**. Build the agent before the dashboard so it is ready for the re-ask.
 - Read the **trace** of each answer: the tool calls above show which assets Genie One actually used.
 
-## Entry A · After Workshop 1: validate your schema
-
-**Where:** Notebook
-
-**Goal.** Check that the tables and the model you built in Workshop 1 satisfy the data contract, so every Workshop 2 exercise can run on your schema.
-
-### Steps
-
-1. You need the course repository as a **Git folder** in your home. Already cloned for Workshop 1? Open it and click **Pull**. Otherwise: **+ New → More → Git folder**, paste the URL, **Create Git folder**.
-
-   *Repository URL:*
-
-   ```text
-   <REPO_URL>
-   ```
-
-2. Set the profile drawer of this app to the catalog and schema you used in Workshop 1: `<CATALOG>`.`<SCHEMA>`.
-
-3. In your Git folder open `setup/02_validate_contract`, connect it to **Serverless**, set the widgets **Catalog** = `<CATALOG>` and **Schema** = `<SCHEMA>`, then **Run all** (about 2 minutes).
-
-4. Read the result table. ✅ = as the contract requires. ⚠️ = allowed but worth a look (an extra column, `last_interaction_date` stored as a DATE, Peak Heavy far from the expected size). ❌ = Workshop 2 cannot rely on that object yet: the `detail` column says what is wrong and which Workshop 1 exercise produces it.
-
-5. Fix each ❌ in Workshop 1, or with the SQL fallbacks in `workshop-1-designer-genie-code/solutions/`, then run the validator again.
-
-6. Out of time? Run `setup/01_fast_forward_to_w2` on the same schema (entry B, step 3). It **replaces** your Workshop 1 tables and registers a new model version with the alias `champion`; your visual data prep and your pipeline are not touched.
-
-7. Optional: recompute the retention list from your tables in the SQL editor (`<WORKSPACE_URL>/sql/editor`).
-
-   *the retention list: count and revenue at stake:*
-
-   ```sql
-   -- At risk = Peak Heavy AND flat tariff AND at least one interaction classified 'billing dispute'
-   WITH disputers AS (
-     SELECT DISTINCT i.customer_id
-     FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
-     JOIN <CATALOG>.<SCHEMA>.silver_message_topics t ON t.raw_message = i.raw_message
-     WHERE t.topic = 'billing dispute'
-   )
-   SELECT COUNT(*) AS at_risk_customers,
-          ROUND(SUM(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh), 0) AS revenue_at_stake_eur
-   FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
-   JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
-   JOIN disputers d ON d.customer_id = c.customer_id
-   WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff
-   ```
-
-### More to copy
-
-**Check: row counts of the Workshop 1 outputs (SQL editor)**
-
-```sql
-SELECT 'gold_customer_energy_profile' AS table_name, COUNT(*) AS row_count FROM <CATALOG>.<SCHEMA>.gold_customer_energy_profile
-UNION ALL SELECT 'silver_message_topics', COUNT(*) FROM <CATALOG>.<SCHEMA>.silver_message_topics
-UNION ALL SELECT 'gold_customer_topics', COUNT(*) FROM <CATALOG>.<SCHEMA>.gold_customer_topics
-UNION ALL SELECT 'gold_customer_classifications', COUNT(*) FROM <CATALOG>.<SCHEMA>.gold_customer_classifications
-```
-
-**variant: latest interaction is a billing dispute**
-
-```sql
-SELECT COUNT(*) AS at_risk_customers,
-       ROUND(SUM(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh), 0) AS revenue_at_stake_eur
-FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
-JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
-JOIN <CATALOG>.<SCHEMA>.gold_customer_topics t ON t.customer_id = c.customer_id
-WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'billing dispute'
-```
-
-### Checkpoints
-
-- [ ] `02_validate_contract` shows no ❌.
-- [ ] Rows in `gold_customer_energy_profile` and in `gold_customer_classifications` — expected: **10,000**
-- [ ] Rows in `silver_message_topics` — expected: **80**
-- [ ] Rows in `gold_customer_topics` — expected: **9,250**
-- [ ] Retention list (ever disputed): customers ≈ **86**
-
-### Troubleshooting
-
-- **❌ "table not found" on a gold table**\
-  Its Designer Output never ran on the full data (a preview never writes). Open `energy_customer_360`, right-click the Output → **Run up to this operator**, or use the matching fallback SQL.
-- **❌ on the model description**\
-  It must be one JSON object `{"<cluster_id>": "<label>"}` with the 3 labels. Fix it in Catalog Explorer → model → description, or re-run the Ex4 reference notebook.
-- **❌ on `gold_customer_classifications`**\
-  Run the pipeline `energy_retail_classification_pipeline` again (Jobs & Pipelines), or use entry B step 3.
-- **You used another schema in Workshop 1**\
-  Set that schema both in the notebook widget and in the app profile drawer.
-
-## Entry B · Fresh start: load and fast-forward
+## Start · Rebuild your schema for Workshop 2
 
 **Where:** Notebook · **You will create:** `raw_data`, `raw_customers`, `raw_consumption`, `raw_billing`, `raw_tariff_plans`, `raw_customer_interactions`, `gold_customer_energy_profile`, `silver_message_topics`, `gold_customer_topics`, `consumption_classifier`, `gold_customer_classifications`
 
-**Goal.** Build every Workshop 1 output in your own schema in about 8 minutes, without doing Workshop 1.
+**Goal.** Everyone starts Workshop 2 from the same schema, whether they did Workshop 1 or not: the loader and the fast-forward rebuild every Workshop 1 output in your own schema in about 8 minutes.
 
 ### Steps
 
@@ -205,15 +114,17 @@ WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff AND t.topic = 'b
    <REPO_URL>
    ```
 
-2. Open `setup/00_load_raw_data`, connect it to **Serverless**, keep **Mode** = `load`, check **Catalog** = `<CATALOG>` and **Schema** = `<SCHEMA>`, then **Run all** (about 3 minutes). It creates your schema, the `raw_data` volume (one subfolder per file) and the 5 `raw_*` tables.
+2. Open `setup/00_load_raw_data`, connect it to **Serverless**, keep **Mode** = `load`, check **Catalog** = `<CATALOG>` and **Schema** = `<SCHEMA>`, then **Run all** (about 3 minutes). It creates your schema, the `raw_data` volume (one subfolder per file) and the 5 `raw_*` tables. Did Workshop 1 in this schema? Run it anyway: it is safe to re-run.
 
 3. Check that its last cell says **✅ Ready**.
 
 4. Open `setup/01_fast_forward_to_w2`, same catalog and schema, **Topic mode** = `ai`, then **Run all** (about 5 minutes). It builds the energy profile, the message topics (`ai_classify` on the 80 distinct messages only), the latest topic per customer, a K-Means model registered in Unity Catalog with the alias `champion`, and the classifications.
 
-5. Its last cell runs `02_validate_contract` and fails if any check is ❌. No error means your schema is ready for Workshop 2.
+5. After Workshop 1 it **replaces** your Workshop 1 tables and moves `champion` to a new model version. It also deletes your Ex5 pipeline `energy_retail_classification_pipeline`: its materialized view `gold_customer_classifications` cannot be overwritten, and Workshop 2 needs a plain table. The pipeline code stays in your home folder, and your visual data prep is not touched.
 
-6. Set the same catalog and schema in this app's profile drawer, so every Workshop 2 step points at your tables.
+6. Its last cell runs `02_validate_contract` and fails if any check is ❌. No error means your schema is ready for Workshop 2.
+
+7. Set the same catalog and schema in this app's profile drawer, so every Workshop 2 step points at your tables.
 
 ### More to copy
 
@@ -240,13 +151,15 @@ UNION ALL SELECT 'gold_customer_classifications', COUNT(*) FROM <CATALOG>.<SCHEM
 - **`00_load_raw_data` stops: the schema belongs to someone else**\
   Another attendee owns that name. Pick another one in the **Schema** widget, and use it in every notebook and in the app profile drawer.
 - **`PERMISSION_DENIED` on CREATE SCHEMA**\
-  You cannot create schemas in `<CATALOG>` yet: ask your facilitator for the catalog grant, or use the room option.
+  You cannot create schemas in `<CATALOG>` yet: ask your facilitator for the catalog grant.
 - **`ai_classify` unavailable or rate-limited**\
   The notebook retries for about 5 minutes. If it still fails, re-run it with **Topic mode** = `deterministic`: it maps each message's `interaction.category` to one of the 5 labels, same tables, no AI call.
 - **You ran it twice**\
   Safe: both notebooks are idempotent. The fast-forward overwrites the tables and moves `champion` to a new model version.
-- **`gold_customer_classifications` cannot be replaced**\
-  It is still managed by your Workshop 1 pipeline. Keep it (entry A) or delete that pipeline first in **Jobs & Pipelines**, then re-run the fast-forward.
+- **The fast-forward stops: `gold_customer_classifications` belongs to a pipeline you did not create**\
+  It only deletes your own pipeline publishing to this schema. Use your own schema (widget and profile drawer), or have the owner delete that pipeline in **Jobs & Pipelines**.
+- **You used another schema in Workshop 1**\
+  No problem: Workshop 2 rebuilds everything in the schema you set here. Use the same one in the profile drawer.
 
 ## Step 0 · Baseline: ask Genie One cold
 
@@ -302,7 +215,7 @@ UNION ALL SELECT 'gold_customer_classifications', COUNT(*) FROM <CATALOG>.<SCHEM
 - **Genie One quotes an earlier conversation**\
   You continued an old chat, or removed the first sentence. Genie One recalls your past conversations: start a new chat and paste the whole text.
 - **`03_w2_assets` stops: Workshop 1 tables missing**\
-  Do entry A or B first: your schema must pass `setup/02_validate_contract`.
+  Do **Start here** first (loader + fast-forward). It also turns the Workshop 1 pipeline output into a plain table, which this notebook needs.
 - **Genie One says it has no access to a SQL warehouse**\
   Ask your facilitator for CAN USE on the workshop SQL warehouse.
 - **"You've reached your budget. Contact your admin to request a budget increase."**\

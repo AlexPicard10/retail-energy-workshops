@@ -1113,7 +1113,7 @@ It trains, logs, registers <CATALOG>.<SCHEMA>.consumption_classifier, writes the
 
 2. Recap: 5 raw files → 3 governed tables built visually → a registered model → a pipeline that scores every customer → a retention list in one query.
 
-3. **Keep your schema** for Workshop 2, *Teach Genie One your business*. Your tables are right; now teach Genie One what they mean: comments, a metric view, a Genie Agent, Pages. Its entry A re-runs `02_validate_contract` on your schema.
+3. **Keep your schema** for Workshop 2, *Teach Genie One your business*. Your tables are right; now teach Genie One what they mean: comments, a metric view, a Genie Agent, Pages. It starts by rebuilding your schema with the fast-forward (same contract, so the same tables for everybody).
 
 4. Not coming to Workshop 2? Clean up: `setup/00_load_raw_data` with `mode` = `teardown_w1` (keeps the raw data) or `teardown_all` (drops your schema, after the confirmation widget). Delete the visual data prep yourself (**⋮ → Move to trash**) and any schedule you created.
 
