@@ -1,7 +1,8 @@
-# Data contract: Workshop 1 → Workshop 2
+# Data contract: the data products (fast-forward or Workshop 2 → Workshop 1)
 
 Maintained by the workshop authors (build repo: hot file, changes are proposed in `docs/CONTRACTS.md` C2 first).
-Producers: attendees in Workshop 1 **or** `setup/01_fast_forward_to_w2`. Enforced by `setup/02_validate_contract`.
+Producers: `setup/01_fast_forward` (the start of Workshop 1) **or** attendees in Workshop 2, by hand. Enforced by
+`setup/02_validate_contract`.
 Includes the design amendments adopted on 2026-12-02 (A1 ratios of averages, A2 one subfolder per file, A3
 `silver_message_topics`, A5 retention definition (b), A6 bonus rule).
 
@@ -18,7 +19,8 @@ All objects live in the attendee schema `<CATALOG>.<SCHEMA>`:
   ⚠️, not ❌.
 - **Numeric** means any of `DOUBLE`, `FLOAT`, `DECIMAL(p,s)`. Lakeflow Designer may produce `DECIMAL`, which is fine.
   **Integer** means `INT` or `BIGINT`.
-- Tier-1 objects can be a Delta table or a materialized view.
+- Tier-1 objects can be a Delta table or a materialized view. Workshop 1 (Genie One) needs plain tables: the
+  fast-forward builds them, and `setup/03_genie_assets` stops if one is a view.
 - Row counts below are exact for the shipped data (`data/`). The single source of the published numbers is
   the App's checkpoints, computed from `data/` by the authors' build scripts.
 
@@ -38,8 +40,8 @@ A Designer **Source** pointed at a folder reads and combines every file in it, s
 
 ### `raw_*` Delta tables: typed bronze copies
 
-These are the Designer fallback sources and the facts and dimensions for Workshop 2. Column names are the file
-headers, unchanged.
+These are the Designer fallback sources (Workshop 2) and the facts and dimensions for Workshop 1. Column names are
+the file headers, unchanged.
 
 | Table | Rows | Key columns and types |
 |---|---|---|
@@ -49,7 +51,7 @@ headers, unchanged.
 | `raw_tariff_plans` | 11 | `plan_id`, `name`, `peak_rate_eur_kwh`, `off_peak_rate_eur_kwh`, `standing_charge_eur_month` numeric, `green_energy_pct` integer, `plan_type` |
 | `raw_customer_interactions` | 30,000 | `interaction_id`, `customer_id`, `interaction_date` TIMESTAMP, `channel`, `raw_message` STRING (80 distinct values), `interaction` STRUCT<`type`, `priority`, `category`>, `sentiment` STRUCT<`score`, `label`, `keywords` ARRAY<STRING>>, `details` STRUCT<`resolution` STRUCT<…> (null in about 60% of rows), `metadata` STRUCT<…>> |
 
-## Tier 1: Workshop 1 outputs (Workshop 1 or fast-forward)
+## Tier 1: the data products (fast-forward or Workshop 2)
 
 ### `gold_customer_energy_profile` (Ex2, Designer Output 1)
 
@@ -111,7 +113,7 @@ same text is used by the App and the solutions (build repo: `topicLabelDescripti
 
 Expected: **7** messages labelled `billing dispute`.
 
-Why this table: it lets Workshop 2 attach a topic to *every* interaction (`raw_customer_interactions` ⋈
+Why this table: it lets Workshop 1 attach a topic to *every* interaction (`raw_customer_interactions` ⋈
 `silver_message_topics` on `raw_message`), and the retention list needs it.
 
 ### `gold_customer_topics` (Ex3 branch B, Designer Output 3)
@@ -186,9 +188,11 @@ instead of K-Means, `interaction.category = 'billing_dispute'` instead of `ai_cl
 
 ## Teardown
 
-`setup/00_load_raw_data` `mode = teardown_w1` drops `silver_message_topics`, `gold_customer_energy_profile`,
-`gold_customer_topics`, `gold_customer_classifications`, the optional bonus tables, the pipeline
-`energy_retail_classification_pipeline`, the model `consumption_classifier` and the experiment
-`energy_consumption_classifier`. It matches names exactly or by the `energy_` prefix and keeps tier 0.
+`setup/00_load_raw_data` `mode = teardown_w1` (it removes what Workshop 1 built, and the start of Workshop 2 runs it)
+drops `silver_message_topics`, `gold_customer_energy_profile`, `gold_customer_topics`, `gold_customer_classifications`,
+the optional bonus tables, the pipeline `energy_retail_classification_pipeline`, the model `consumption_classifier`,
+this schema's runs in the experiment `energy_consumption_classifier` (the experiment itself only when no run is left),
+and the Workshop 1 assets: `mv_customer_value`, `ref_retention_offers`, the Genie Agent and the dashboard. It matches
+names exactly or by the `energy_` prefix and keeps tier 0.
 `mode = teardown_all` drops the schema (`CASCADE`, behind a confirmation widget). Delete the visual data prep
 `energy_customer_360` from the workspace UI yourself.

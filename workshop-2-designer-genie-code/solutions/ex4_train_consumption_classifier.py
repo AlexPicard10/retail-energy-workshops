@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # Ex4 reference: train and register `consumption_classifier`
 # MAGIC
-# MAGIC The reference answer to Workshop 1 Ex4, for anyone whose Genie Code run went wrong or who fell behind.
+# MAGIC The reference answer to Workshop 2 Ex4, for anyone whose Genie Code run went wrong or who fell behind.
 # MAGIC It does exactly what the Ex4 prompt asks:
 # MAGIC
 # MAGIC 1. reads `<catalog>.<schema>.gold_customer_energy_profile` (Ex2) into pandas, **5 features only**

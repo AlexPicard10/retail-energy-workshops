@@ -1,4 +1,4 @@
-# Reference source of the Lakeflow pipeline `energy_retail_classification_pipeline` (Workshop 1, Ex5).
+# Reference source of the Lakeflow pipeline `energy_retail_classification_pipeline` (Workshop 2, Ex5).
 #
 # Scores every customer of gold_customer_energy_profile with the Unity Catalog model
 # consumption_classifier@champion (Ex4) and writes the materialized view gold_customer_classifications

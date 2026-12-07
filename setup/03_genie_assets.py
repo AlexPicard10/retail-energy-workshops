@@ -1,8 +1,8 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # Workshop 2 assets: build the schema at a given step ("Teach Genie One your business")
+# MAGIC # Workshop 1 assets: build the schema at a given step ("Teach Genie One your business")
 # MAGIC
-# MAGIC Workshop 2 adds business context to your schema **one asset at a time** and re-asks Genie One the same question
+# MAGIC Workshop 1 adds business context to your schema **one asset at a time** and re-asks Genie One the same question
 # MAGIC after each step. This notebook builds those assets for you, up to the step you choose: use it to **catch up**
 # MAGIC (late arrival, broken step), or as a facilitator to prepare a schema at a known step.
 # MAGIC
@@ -22,8 +22,8 @@
 # MAGIC the trash only if this notebook created them (never yours); the metric view `mv_customer_value` and all
 # MAGIC comments are reset whoever made them (same names as the step assets). Re-running is safe.
 # MAGIC
-# MAGIC **Before**: your schema satisfies the Workshop 1 contract (Workshop 1 done, or `00_load_raw_data` +
-# MAGIC `01_fast_forward_to_w2`). **How**: attach to **Serverless**, check the widgets, **Run all** (≈ 1–2 minutes).
+# MAGIC **Before**: your schema holds the data products of the data contract (`00_load_raw_data` + `01_fast_forward`,
+# MAGIC the start of Workshop 1). **How**: attach to **Serverless**, check the widgets, **Run all** (≈ 1–2 minutes).
 
 # COMMAND ----------
 
@@ -35,9 +35,9 @@ _default_schema = "energy_" + _local
 
 dbutils.widgets.text("catalog", "retail_energy_workshops", "1. Catalog")
 dbutils.widgets.text("schema", _default_schema, "2. Schema (yours)")
-# Same numbering as the Workshop 2 steps in the App (PLAN_W2 §11). Bare digits (1–4) are accepted too, for jobs.
+# Same numbering as the Workshop 1 steps in the App (PLAN_W2 §11). Bare digits (1–4) are accepted too, for jobs.
 STEPS = ["base", "1 · comments", "2 · metric view", "3 · agent", "4 · dashboard", "all"]
-# Default = base, the Workshop 2 starting point: catching up to a later step must be a deliberate choice.
+# Default = base, the Workshop 1 starting point: catching up to a later step must be a deliberate choice.
 dbutils.widgets.dropdown("step", "base", STEPS, "3. Build up to step")
 dbutils.widgets.text("warehouse_id", "", "4. SQL warehouse id (blank = auto)")
 
@@ -85,7 +85,7 @@ print(f"user = {ME} · target = {CATALOG}.{SCHEMA} · step = {_step} (→ {STEP}
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Pre-checks: your schema, the Workshop 1 tables, a SQL warehouse
+# MAGIC ## Pre-checks: your schema, the data product tables, a SQL warehouse
 
 # COMMAND ----------
 
@@ -108,19 +108,20 @@ try:
     _owner = w.schemas.get(f"{CATALOG}.{SCHEMA}").owner
 except NotFound:
     raise RuntimeError(f"Schema {CATALOG}.{SCHEMA} does not exist. Run setup/00_load_raw_data and "
-                       "setup/01_fast_forward_to_w2 first (or finish Workshop 1).") from None
+                       "setup/01_fast_forward first (the start of Workshop 1).") from None
 if _owner.lower() != ME.lower():
     raise RuntimeError(f"Schema {CATALOG}.{SCHEMA} is owned by {_owner}, not by you ({ME}): change the 'schema' widget.")
 EXISTING = {t.name: (t.table_type.value if t.table_type else "") for t in
             w.tables.list(catalog_name=CATALOG, schema_name=SCHEMA)}
 _missing = [t for t in TIER1 + ["raw_customers", "raw_customer_interactions"] if t not in EXISTING]
 if _missing:
-    raise RuntimeError(f"Missing {_missing} in {CATALOG}.{SCHEMA}: finish Workshop 1 or run setup/01_fast_forward_to_w2.")
+    raise RuntimeError(f"Missing {_missing} in {CATALOG}.{SCHEMA}: run setup/01_fast_forward first "
+                       "(Workshop 1 · Start here).")
 _not_tables = [t for t in TIER1 if EXISTING.get(t) not in ("MANAGED", "EXTERNAL")]
 if _not_tables:
-    raise RuntimeError(f"{_not_tables} must be plain tables, not {[EXISTING[t] for t in _not_tables]} (after Workshop 1, "
+    raise RuntimeError(f"{_not_tables} must be plain tables, not {[EXISTING[t] for t in _not_tables]} (after Workshop 2, "
                        "gold_customer_classifications is your pipeline's materialized view). Run setup/00_load_raw_data "
-                       "then setup/01_fast_forward_to_w2 first (Workshop 2 · Start here): it rebuilds them as tables.")
+                       "then setup/01_fast_forward first (Workshop 1 · Start here): it rebuilds them as tables.")
 
 WAREHOUSE_ID = dbutils.widgets.get("warehouse_id").strip()
 if STEP >= 3 and not WAREHOUSE_ID:  # dashboards and agents need a warehouse: prefer a running serverless one
@@ -130,7 +131,7 @@ if STEP >= 3 and not WAREHOUSE_ID:  # dashboards and agents need a warehouse: pr
         raise RuntimeError("No SQL warehouse visible: ask the facilitator for CAN USE on one, or set 'warehouse_id'.")
     WAREHOUSE_ID = _whs[0]["id"]
     print(f"warehouse: {_whs[0].get('name')} ({WAREHOUSE_ID}, {_whs[0].get('state')})")
-print(f"✓ schema owned by you · Workshop 1 tables present · {len(EXISTING)} tables / views")
+print(f"✓ schema owned by you · data product tables present · {len(EXISTING)} tables / views")
 
 # COMMAND ----------
 
@@ -176,8 +177,8 @@ if STEP < 2 and MV in EXISTING:
 # MAGIC ## Base: the offers reference table, technical comments only, nothing certified
 # MAGIC
 # MAGIC `ref_retention_offers` is the one new data asset: what to propose to each customer segment. The metadata of
-# MAGIC every Workshop 1 table is reset to purely technical comments, so attendees who did Workshop 1 and attendees who
-# MAGIC fast-forwarded start Workshop 2 from the same place.
+# MAGIC every data product table is reset to purely technical comments, so every attendee starts Workshop 1 from the
+# MAGIC same place.
 
 # COMMAND ----------
 
@@ -193,11 +194,11 @@ OFFERS = [  # consumption_profile, offer_plan_id, offer_name, action, rationale
      "Low, steady consumption and green preference: loyalty and green credentials keep them"),
 ]
 TECH_COMMENTS = {  # provenance only: what built the table, nothing about what it means
-    "gold_customer_energy_profile": "Workshop 1 output (Ex2, Designer Output 1). Built in Lakeflow Designer or by setup/01_fast_forward_to_w2.",
-    "silver_message_topics": "Workshop 1 output (Ex3 branch A, Designer Output 2). Built in Lakeflow Designer or by setup/01_fast_forward_to_w2.",
-    "gold_customer_topics": "Workshop 1 output (Ex3 branch B, Designer Output 3). Built in Lakeflow Designer or by setup/01_fast_forward_to_w2.",
-    "gold_customer_classifications": "Workshop 1 output (Ex5, inference pipeline). Built by the Lakeflow pipeline or by setup/01_fast_forward_to_w2.",
-    REF: "Workshop 2 reference table. Built by setup/03_w2_assets.",
+    "gold_customer_energy_profile": "Data product (Workshop 2 Ex2, Designer Output 1). Built by setup/01_fast_forward or in Lakeflow Designer.",
+    "silver_message_topics": "Data product (Workshop 2 Ex3 branch A, Designer Output 2). Built by setup/01_fast_forward or in Lakeflow Designer.",
+    "gold_customer_topics": "Data product (Workshop 2 Ex3 branch B, Designer Output 3). Built by setup/01_fast_forward or in Lakeflow Designer.",
+    "gold_customer_classifications": "Data product (Workshop 2 Ex5, inference pipeline). Built by setup/01_fast_forward or by the Lakeflow pipeline.",
+    REF: "Workshop 1 reference table. Built by setup/03_genie_assets.",
 }
 TARGET_PROFILE_BASE = ("Generator ground truth (peak_heavy / seasonal_spiker / green_saver). "
                        "Never use it as a model feature.")  # = the comment 00_load_raw_data sets
@@ -307,7 +308,7 @@ if STEP >= 1:
 
 MV_YAML = f"""
 version: 1.1
-comment: "One row per customer with segment, tariff and billing-dispute flag, and the consumption value measures. Built by setup/03_w2_assets (Workshop 2 step 2)."
+comment: "One row per customer with segment, tariff and billing-dispute flag, and the consumption value measures. Built by setup/03_genie_assets (Workshop 1 step 2)."
 source: |
   SELECT p.customer_id, p.region, k.consumption_profile, p.plan_name, p.is_flat_tariff,
          p.avg_daily_kwh, p.peak_rate_eur_kwh, d.customer_id IS NOT NULL AS has_disputed_bill
@@ -456,7 +457,7 @@ if STEP >= 3:
     for name, sql in (("at-risk list", AT_RISK_SQL), ("by region", BY_REGION_SQL)):
         print(f"  example SQL '{name}': {spark.sql(sql).count()} rows")
     rest("POST", "/api/2.0/workspace/mkdirs", body={"path": FOLDER})
-    desc = f"Retention playbook on {CATALOG}.{SCHEMA} (Workshop 2 step 3). {MARKER}"
+    desc = f"Retention playbook on {CATALOG}.{SCHEMA} (Workshop 1 step 3). {MARKER}"
 
     def space_body(space):
         return {"title": AGENT, "description": desc, "warehouse_id": WAREHOUSE_ID,

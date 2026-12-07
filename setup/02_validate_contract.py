@@ -1,16 +1,17 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # Validate the data contract (Workshop 1 graduation · Workshop 2 precondition)
+# MAGIC # Validate the data contract (Workshop 1 precondition · Workshop 2 graduation)
 # MAGIC
 # MAGIC Checks your schema against `DATA_CONTRACT.md` and prints one ✅ / ⚠️ / ❌ line per check:
 # MAGIC
 # MAGIC - **tier 0** (from `00_load_raw_data`): the `raw_data` volume and its 5 files, the 5 `raw_*` tables;
-# MAGIC - **tier 1** (from Workshop 1 or `01_fast_forward_to_w2`): `gold_customer_energy_profile`, `silver_message_topics`,
+# MAGIC - **tier 1** (from `01_fast_forward` or Workshop 2): `gold_customer_energy_profile`, `silver_message_topics`,
 # MAGIC   `gold_customer_topics`, the model `consumption_classifier`, `gold_customer_classifications`;
 # MAGIC - **ℹ️ retention list**: the at-risk customers computed live (never stored by the contract).
 # MAGIC
 # MAGIC ✅ = as the contract requires · ⚠️ = allowed but worth a look (extra column, unusual type or value) ·
-# MAGIC ❌ = Workshop 2 cannot rely on this object yet: the `detail` column says what to fix.
+# MAGIC ❌ = nothing downstream (Workshop 1, the graduation) can rely on this object yet: the `detail` column says
+# MAGIC what to fix.
 # MAGIC
 # MAGIC Attach to **Serverless**, check the widgets (same catalog and schema as the other notebooks), **Run all**.
 # MAGIC Read-only: this notebook never writes anything.
@@ -106,17 +107,17 @@ TABLES = {
     # tier 1
     "gold_customer_energy_profile": dict(tier=1, rows=EXPECTED["customers"], unique="customer_id", columns={
         "customer_id": S, "first_name": S, "last_name": S, "region": S, **{f: N for f in PROFILE_METRICS}, **TARIFF},
-        hint="Workshop 1 Ex2 (Designer Output 1) or 01_fast_forward_to_w2"),
+        hint="Workshop 2 Ex2 (Designer Output 1) or 01_fast_forward"),
     "silver_message_topics": dict(tier=1, rows=EXPECTED["distinct_messages"], unique="raw_message",
                                   columns={"raw_message": S, "topic": S},
-                                  hint="Workshop 1 Ex3 branch A (Designer Output 2) or 01_fast_forward_to_w2"),
+                                  hint="Workshop 2 Ex3 branch A (Designer Output 2) or 01_fast_forward"),
     "gold_customer_topics": dict(tier=1, rows=EXPECTED["customers_with_interaction"], unique="customer_id",
                                  columns={"customer_id": S, "raw_message": S, "last_interaction_date": T_SOFT,
                                           "topic": S},
-                                 hint="Workshop 1 Ex3 branch B (Designer Output 3) or 01_fast_forward_to_w2"),
+                                 hint="Workshop 2 Ex3 branch B (Designer Output 3) or 01_fast_forward"),
     "gold_customer_classifications": dict(tier=1, rows=EXPECTED["customers"], unique="customer_id", columns={
         "customer_id": S, "cluster_id": I, "consumption_profile": S, **TARIFF},
-        hint="Workshop 1 Ex5 (pipeline energy_retail_classification_pipeline) or 01_fast_forward_to_w2"),
+        hint="Workshop 2 Ex5 (pipeline energy_retail_classification_pipeline) or 01_fast_forward"),
 }
 MODEL_FULL = f"{CATALOG}.{SCHEMA}.consumption_classifier"
 
@@ -343,7 +344,7 @@ try:
                 f"could not read the signature: {first_line(e)}", warn=True)
 except Exception as e:
     add(1, "consumption_classifier", "registered in Unity Catalog", False,
-        f"{first_line(e)} · Workshop 1 Ex4 or 01_fast_forward_to_w2")
+        f"{first_line(e)} · Workshop 2 Ex4 or 01_fast_forward")
 
 # COMMAND ----------
 
@@ -400,7 +401,7 @@ if all(t in existing for t in (P, M, G, C)):
 
 counts = {s: sum(c[3] == s for c in CHECKS) for s in ("✅", "⚠️", "❌", "ℹ️")}
 SUMMARY = (f"{CATALOG}.{SCHEMA}: ✅ {counts['✅']} · ⚠️ {counts['⚠️']} · ❌ {counts['❌']} · ℹ️ {counts['ℹ️']} → "
-           + ("contract satisfied, Workshop 2 can start" if counts["❌"] == 0 else "not ready: fix the ❌ rows"))
+           + ("contract satisfied: Workshop 1 can start, Workshop 2 graduates" if counts["❌"] == 0 else "not ready: fix the ❌ rows"))
 display(spark.createDataFrame(CHECKS, "tier STRING, object STRING, check STRING, status STRING, detail STRING"))
 for c in CHECKS:
     if c[3] != "✅":

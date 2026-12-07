@@ -1,4 +1,4 @@
-# Workshop 1 · Solutions and fallbacks
+# Workshop 2 · Solutions and fallbacks
 
 Use these when a step does not work, or when you fall behind. The workshop App shows the same SQL under each
 exercise, with your catalog and schema already filled in. Here, replace `<CATALOG>` and `<SCHEMA>` yourself.

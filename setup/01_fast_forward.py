@@ -1,11 +1,11 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # Fast-forward to Workshop 2: build the Workshop 1 outputs in one Run all
+# MAGIC # Fast-forward: build the data products in one Run all
 # MAGIC
-# MAGIC The "skip Workshop 1" button. It builds every **tier-1** object of `DATA_CONTRACT.md` in your schema, exactly
-# MAGIC as a finished Workshop 1 would:
+# MAGIC The start of Workshop 1 (Genie One), and the catch-up button of Workshop 2. It builds every **tier-1** object
+# MAGIC of `DATA_CONTRACT.md` (the data products) in your schema, exactly as Workshop 2 builds them by hand:
 # MAGIC
-# MAGIC | Object | Workshop 1 step it replaces | How it is built here |
+# MAGIC | Object | Workshop 2 step it replaces | How it is built here |
 # MAGIC |---|---|---|
 # MAGIC | `gold_customer_energy_profile` | Ex2, Designer Output 1 | Spark SQL, the pinned formulas over the `raw_*` tables |
 # MAGIC | `silver_message_topics` | Ex3 branch A, Designer Output 2 | `ai_classify` with the pinned label descriptions on the **80 distinct messages** (or the deterministic map) |
@@ -14,8 +14,9 @@
 # MAGIC | `gold_customer_classifications` | Ex5, Lakeflow pipeline | batch scoring with `@champion` + labels read from the model description |
 # MAGIC
 # MAGIC **Before**: run `00_load_raw_data` (mode `load`) for the same catalog and schema.
-# MAGIC **How**: attach to **Serverless**, check the widgets, **Run all** (≈ 5 minutes). After Workshop 1 it also
-# MAGIC deletes your Ex5 pipeline: its materialized view must become a table (the code stays in your home folder).
+# MAGIC **How**: attach to **Serverless**, check the widgets, **Run all** (≈ 5 minutes). If you did Workshop 2 in this
+# MAGIC schema, it also deletes your Ex5 pipeline: its materialized view must become a table (the code stays in your
+# MAGIC home folder).
 # MAGIC The last cell runs `02_validate_contract` and fails if a check is ❌. Re-running is safe (tables are
 # MAGIC replaced; the model gets a new version and `champion` moves to it).
 # MAGIC
@@ -117,10 +118,10 @@ for _t, _n in _raw.items():
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Pre-check: Workshop 1 outputs owned by a pipeline
+# MAGIC ## Pre-check: data products owned by a pipeline
 # MAGIC
-# MAGIC After Workshop 1, `gold_customer_classifications` is the **materialized view** of your pipeline
-# MAGIC `energy_retail_classification_pipeline`. A pipeline-owned view cannot be dropped or overwritten, and Workshop 2
+# MAGIC After Workshop 2 (Ex5), `gold_customer_classifications` is the **materialized view** of your pipeline
+# MAGIC `energy_retail_classification_pipeline`. A pipeline-owned view cannot be dropped or overwritten, and Workshop 1
 # MAGIC needs a plain table (comments, certification). So the fast-forward **deletes that pipeline** first, only if you
 # MAGIC created it and it publishes to this catalog.schema, then drops the view. The pipeline's code stays in your home
 # MAGIC folder. The Designer outputs are plain tables: they are simply replaced below.
@@ -182,12 +183,12 @@ for _name in TIER1_OUTPUTS:
                 raise RuntimeError(f"Could not drop {_name} ({_kind}): {str(e).splitlines()[0]}") from None
             time.sleep(5)
     print(f"  ✓ {_kind.lower().replace('_', ' ') or 'object'} {_name} removed: rebuilt below as a table")
-print("✓ no pipeline-owned Workshop 1 output left")
+print("✓ no pipeline-owned data product left")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 1 · `gold_customer_energy_profile` (Workshop 1 Ex2)
+# MAGIC ## 1 · `gold_customer_energy_profile` (Workshop 2 Ex2)
 # MAGIC
 # MAGIC One row per customer. Consumption and billing are aggregated per customer **before** the joins (no row
 # MAGIC multiplication), and the joins start from `raw_customers` (left joins, nobody dropped). Ratios are ratios of
@@ -197,7 +198,7 @@ print("✓ no pipeline-owned Workshop 1 output left")
 
 spark.sql(f"""
 CREATE OR REPLACE TABLE {q('gold_customer_energy_profile')}
-COMMENT 'Customer energy profile (Workshop 1 Ex2 / fast-forward): one row per customer, pinned formulas of DATA_CONTRACT.md'
+COMMENT 'Customer energy profile (Workshop 2 Ex2 / fast-forward): one row per customer, pinned formulas of DATA_CONTRACT.md'
 AS
 WITH consumption AS (
   SELECT customer_id,
@@ -246,7 +247,7 @@ display(spark.sql(f"""
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 2 · `silver_message_topics` and `gold_customer_topics` (Workshop 1 Ex3)
+# MAGIC ## 2 · `silver_message_topics` and `gold_customer_topics` (Workshop 2 Ex3)
 # MAGIC
 # MAGIC Branch A classifies the **80 distinct messages** with the label descriptions pinned in `DATA_CONTRACT.md`
 # MAGIC (expect 7 `billing dispute` messages); not the 30,000 interactions: 375× fewer AI calls, which
@@ -356,11 +357,11 @@ else:
 (spark.createDataFrame(sorted(topics.items()), "raw_message STRING, topic STRING")
  .write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(q("silver_message_topics")))
 spark.sql(f"COMMENT ON TABLE {q('silver_message_topics')} IS "
-          f"'Topic lookup (Workshop 1 Ex3 branch A / fast-forward, topic_mode = {TOPIC_MODE}): one row per distinct raw_message'")
+          f"'Topic lookup (Workshop 2 Ex3 branch A / fast-forward, topic_mode = {TOPIC_MODE}): one row per distinct raw_message'")
 
 spark.sql(f"""
 CREATE OR REPLACE TABLE {q('gold_customer_topics')}
-COMMENT 'Latest interaction per customer with its topic (Workshop 1 Ex3 branch B / fast-forward)'
+COMMENT 'Latest interaction per customer with its topic (Workshop 2 Ex3 branch B / fast-forward)'
 AS
 WITH ranked AS (
   SELECT customer_id, raw_message, interaction_date,
@@ -378,13 +379,13 @@ display(spark.sql(f"""
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3 · Model `consumption_classifier` (Workshop 1 Ex4)
+# MAGIC ## 3 · Model `consumption_classifier` (Workshop 2 Ex4)
 # MAGIC
 # MAGIC `StandardScaler + KMeans(n_clusters=3, random_state=42)` on the 5 features (rows sorted by `customer_id`, so the
 # MAGIC result is reproducible), logged with MLflow and a signature, registered in Unity Catalog, alias `champion`.
 # MAGIC **Label rule** on the cluster means: highest `peak_consumption_pct` → Peak Heavy; of the other two, highest
 # MAGIC `seasonal_ratio` → Seasonal Spiker; the last → Green Saver. The registered model's description is exactly that
-# MAGIC cluster → label JSON object, which the inference step (and Workshop 1 Ex5) reads back.
+# MAGIC cluster → label JSON object, which the inference step (and Workshop 2 Ex5) reads back.
 
 # COMMAND ----------
 
@@ -427,7 +428,7 @@ if _exp is not None and _exp.lifecycle_stage == "deleted":  # after a teardown: 
     client.restore_experiment(_exp.experiment_id)
 mlflow.set_experiment(EXPERIMENT_PATH)
 with mlflow.start_run(run_name=f"fast_forward_{SCHEMA}") as run:
-    mlflow.set_tags({RUN_SCOPE_TAG: f"{CATALOG}.{SCHEMA}", "workshop_source": "setup/01_fast_forward_to_w2"})
+    mlflow.set_tags({RUN_SCOPE_TAG: f"{CATALOG}.{SCHEMA}", "workshop_source": "setup/01_fast_forward"})
     mlflow.log_params({"model": "StandardScaler+KMeans", "n_clusters": 3, "random_state": 42, "n_init": 10,
                        "features": ",".join(FEATURES), "training_rows": len(X)})
     scaled = model.named_steps["scaler"].transform(X)
@@ -451,7 +452,7 @@ VERSION = str(VERSION)
 client.update_registered_model(MODEL_FULL, description=json.dumps(CLUSTER_LABELS))
 client.update_model_version(MODEL_FULL, VERSION, description=(
     f"StandardScaler + KMeans(k=3, random_state=42) on {', '.join(FEATURES)}; trained by "
-    f"setup/01_fast_forward_to_w2 on {CATALOG}.{SCHEMA}. Cluster labels: {json.dumps(CLUSTER_LABELS)}"))
+    f"setup/01_fast_forward on {CATALOG}.{SCHEMA}. Cluster labels: {json.dumps(CLUSTER_LABELS)}"))
 client.set_model_version_tag(MODEL_FULL, VERSION, "cluster_labels", json.dumps(CLUSTER_LABELS))
 client.set_registered_model_alias(MODEL_FULL, "champion", VERSION)
 print(f"✓ {MODEL_FULL} v{VERSION} @champion · run {RUN_ID} in {EXPERIMENT_PATH}")
@@ -459,10 +460,10 @@ print(f"✓ {MODEL_FULL} v{VERSION} @champion · run {RUN_ID} in {EXPERIMENT_PAT
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4 · `gold_customer_classifications` (Workshop 1 Ex5)
+# MAGIC ## 4 · `gold_customer_classifications` (Workshop 2 Ex5)
 # MAGIC
 # MAGIC Batch scoring with the version behind `@champion`; labels are read back from the model description, the way
-# MAGIC the Workshop 1 pipeline does it. The tariff columns are passed through from the profile.
+# MAGIC the Workshop 2 pipeline does it. The tariff columns are passed through from the profile.
 
 # COMMAND ----------
 
@@ -481,7 +482,7 @@ scored = spark.createDataFrame(
          "peak_rate_eur_kwh", "off_peak_rate_eur_kwh", "is_flat_tariff")
  .write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(q("gold_customer_classifications")))
 spark.sql(f"COMMENT ON TABLE {q('gold_customer_classifications')} IS "
-          f"'Consumption profile per customer (Workshop 1 Ex5 / fast-forward): {MODEL_FULL} v{VERSION} @champion'")
+          f"'Consumption profile per customer (Workshop 2 Ex5 / fast-forward): {MODEL_FULL} v{VERSION} @champion'")
 
 # Facilitator view: how the clusters line up with the generator ground truth (never used for training).
 display(spark.sql(f"""

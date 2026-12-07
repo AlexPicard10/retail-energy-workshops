@@ -5,7 +5,7 @@
 -- Status: validated on the shipped data (2026-12-02)
 -- Generated from app/src/content/workshop1.ts (`solutions`). Edit it there, not here.
 -- Only if AI Functions are unavailable: maps the source system's category to the 5 labels
--- (same map as setup/01_fast_forward_to_w2 with topic_mode = deterministic).
+-- (same map as setup/01_fast_forward with topic_mode = deterministic).
 SELECT DISTINCT raw_message,
        CASE
          WHEN interaction.category = 'billing_dispute' THEN 'billing dispute'

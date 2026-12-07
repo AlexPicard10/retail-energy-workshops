@@ -1,25 +1,233 @@
 # Facilitator notes · Workshop 1 and Workshop 2
 
-Workshop 2 has its own part at the end: [Workshop 2 · Teach Genie One your business](#workshop-2--teach-genie-one-your-business).
+Play them in this order, in the same schema: **Workshop 1 · Teach Genie One your business** (part 1, below), then
+**Workshop 2 · Lakeflow Designer + Genie Code** ([part 2](#workshop-2--lakeflow-designer--genie-code)). Workshop 1
+starts from the data products the fast-forward builds; Workshop 2 resets them (`00_load_raw_data`,
+`mode = teardown_w1`) and builds them by hand.
 
-**Workshop 1**: Lakeflow Designer + Genie Code, about 2 hours, English. Attendees go from 5 raw files to a retention call list. The
-step-by-step content lives in the `energy-workshops` App (and in `GUIDE.md`, generated from it). Open the App with
-`?facilitator=1` to see timings and talking points next to each exercise.
+The step-by-step content lives in the `energy-workshops` App (and in each folder's `GUIDE.md`, generated from it).
+Open the App with `?facilitator=1` to see timings and talking points next to each exercise.
 
 These notes cover what the App does not: preparing the room, the timing, the numbers to expect, how to unblock
 people, teardown, and what to re-check in the dry run.
 
-## 1. At a glance
+---
+
+# Workshop 1 · Teach Genie One your business
+
+About 2 hours, English. Attendees ask **Genie One** one business question ("who are our at-risk customers, how much
+annual revenue is at stake in each region, and what retention offer should we make to each of them?"), then add
+context to the platform one asset at a time and ask again after each step, in a **new chat** every time. The answer
+moves from a confident guess to the governed answer. The App's Workshop 1 track has every step, payload and the
+scorecard; open it with `?facilitator=1` for the talking points.
+
+It is played **first**, on purpose: Workshop 2 has attendees compute the at-risk rule themselves (graduation SQL,
+retention list), and Genie One's ontology learns it from that activity as knowledge snippets. Played after Workshop 2,
+step 0 would no longer be cold.
+
+## 1.1 Before the event
+
+- [ ] Workspace readiness (catalog grant, SQL warehouse, App deployed, consent screen): the list in §2.2 serves both
+      workshops; do it before Workshop 1.
+- [ ] One start for everybody: `00_load_raw_data` + `01_fast_forward` (≈ 8 min, its last cell runs
+      `02_validate_contract`). Start it while you introduce the workshop. If an attendee did Workshop 2 in that schema
+      before, it deletes their Ex5 pipeline: a pipeline-owned materialized view cannot become the plain table
+      Workshop 1 needs.
+- [ ] Attendees have **CAN USE** on the workshop SQL warehouse (Genie One, the agent and the dashboard all need one).
+- [ ] **Genie budget (D-7)**: Genie One and Genie Agents can be capped by an **account budget** (a Unity Gateway
+      budget on the tag `databricks-product = genie`, with **Block usage** and per-user thresholds; see the Databricks
+      docs on Genie budgets). Ask the account admin to check **account console → Usage → Budgets** for such a budget
+      and, if there is one, to add an **override for the attendee group** on the event day. Once blocked, a user gets
+      "You've reached your budget. Contact your admin to request a budget increase." Human users have a free monthly
+      allowance, service principals none; daily thresholds reset at 00:00 UTC. Measured: a service principal was
+      blocked after about 25 heavy questions.
+- [ ] **Pages**: check that Knowledge Pages are enabled on the account (a preview an account admin turns on in the
+      account console → Previews). Measured: a non-admin can create and delete a **draft** Page in the default
+      **General** domain, with no domain rights. Off → step 7 becomes your explanation (see §1.5).
+- [ ] **Domain**: you hold MANAGE DISCOVER (account level) to create the "Customer Retention" domain in step 6.
+- [ ] **Certification**: you hold data-steward rights on the `system.certification_status` tag policy, for the
+      step-1 demo. Attendees cannot certify.
+- [ ] **Rehearse with a fresh user** (no Genie One history). Genie One recalls your earlier conversations, and its
+      ontology keeps **knowledge snippets** learned from the SQL, dashboards and agents run on tables you can read
+      (seen 2026-12-07: 20 snippets spelling out the at-risk rule, even after `03_genie_assets base`). There is no API to
+      delete them: with your usual account step 0 is never cold. A fresh schema helps only partly (Genie One then
+      skips snippets of other schemas, but still lists them).
+- [ ] Grant attendees `SELECT` on your demo schema only **after step 0**: snippets learned on it reach anyone who can
+      read it.
+- [ ] Prepare your **demo schema with its agent at least 20 minutes before step 5** (`setup/03_genie_assets`, **Build up
+      to step** = `3 · agent`, or `all` for the dashboard too), so you can show the delegation on the projector even if
+      attendees' agents are still being indexed.
+
+## 1.2 Timing (about 2 hours)
+
+| Clock | Step | Min | Watch out for |
+|---|---|---|---|
+| 0:00 | Start here: load + fast-forward, for everybody | 10 | ≈ 8 min: start it first, introduce meanwhile |
+| 0:10 | 0 · Baseline (`03_genie_assets` `step = base`, first ask) | 10 | everyone pastes the **whole** text in a **new** chat |
+| 0:20 | 1 · Comments (+ your certification demo) | 15 | meaning only, no business rule |
+| 0:35 | 2 · Metric view | 15 | ask only once it is a few minutes old |
+| 0:50 | 3 · Genie Agent, tested directly | 15 | **note the creation time**: indexing takes 15–20 min |
+| 1:05 | 4 · Dashboard (while the agent is indexed) | 15 | no Genie One effect: it is the product walk-through |
+| 1:20 | 5 · Re-ask | 5 | ≥ 20 min after step 3; no delegation yet → wait 5 min, new chat |
+| 1:25 | 6 · Domain (you) | 10 | account-level: attendees watch |
+| 1:35 | 7 · Pages (drafts), then re-ask | 15 | drafts only, never **Publish**; click the citation in the answer |
+| 1:50 | 8 · Ontology | 5 | no new question: map each citation of the step-7 answer to its asset |
+| 1:55 | Wrap-up: where each kind of knowledge belongs + the unseen question | 5 | new chat, same first sentence; bridge to Workshop 2 (keep the schema) |
+
+The order is deliberate: the agent (step 3) comes **before** the dashboard (step 4) so that Genie One has had about
+20 minutes to index it when people re-ask in step 5.
+
+**Keep the number of questions low.** Every re-ask is a heavy question for Genie One (10–25 internal steps). The
+flow needs 6 Genie One questions (steps 0, 1, 2, 5 and 7, and the unseen question of the wrap-up) plus the 2 test
+questions to the agent in step 3: 8 in all. Ask attendees not to add more: extra questions eat into the Genie budget
+(see §1.1) and leave them stuck before the wrap-up.
+
+## 1.3 The three traps (explain them at step 0)
+
+1. **Memory**: Genie One recalls your past conversations (no off switch). Every re-ask = a **new chat** + the first
+   sentence "Start from scratch and do not reuse my earlier conversations…". Otherwise the first answer anchors
+   every later one and the new asset is ignored.
+2. **Scope**: the question names "the data and assets of `<catalog>.<schema>`", never "the tables". Unscoped, Genie
+   One searched the whole account and answered from another team's real customer catalog. "The tables" made it
+   ignore the metric view and the agent.
+3. **Index lag**: a new metric view is found after a few minutes, a new Genie Agent after about 15–20 minutes, a
+   draft Page within minutes (no lag measured).
+
+## 1.4 What to expect at each step (measured with a clean student-like user)
+
+| Step | Genie One's "at risk" | Customers · revenue | What changed |
+|---|---|---|---|
+| 0 baseline | `churn_risk_score ≥ 0.70` | ≈ 904 · ≈ €89M | nothing to go on: a confident guess; the offer is already right (`ref_retention_offers`) |
+| 1 comments | invented (no churn score any more) | e.g. 3,454 · €17M | comments are read and obeyed; without a definition it improvises |
+| 2 metric view (a few min old) | still invented | e.g. 6,674 · €23M | the governed revenue formula is used; "at risk" still missing |
+| 3 agent, asked directly | Peak Heavy ∧ flat ∧ ever disputed | **88 · €305,402** | the team's playbook knows the rule |
+| 4 dashboard | — | — | no Genie One effect in any run |
+| 5 re-ask (agent ≈ 20 min old) | delegated to the agent | **88 · €305,402** + offer | routing: Genie One hands the question to the agent |
+| 7 draft Pages | the Page's definition, **cited inline** (a citation after each sentence) | **88 · €305,402** + offer | modeled knowledge: each Page quoted as a source, used within minutes |
+
+Pages alone are enough: on a schema at step 2 (comments + metric view, **no agent**), the three draft Pages gave
+4/4 at +3 and +12 minutes, each cited inline, against 1/4 for the same schema without them. At step 7 the numbers
+are already right (step 5), so the new thing to show is the citation of the Page.
+
+The strongest teaching moment: **without a governed definition, Genie One invents a different "at risk" every
+time** (904 → 3,454 → 6,674 → …). Ask two attendees to read their numbers out loud at step 1 or 2.
+
+Each attendee's truth is the at-risk query on their own schema (step 0 computes it; it is also the Workshop 2
+graduation query). The App shows the estimate
+from the shipped data (≈ 86 customers, ≈ €303,199 a year, from the generator's answer key); the measured runs in
+this table, on a reference schema with a real model and AI labels, gave 88 · €305,402. Expect the same range.
+
+## 1.5 Your demos
+
+- **Certification** (step 1): run the "certify the 5 tables" SQL of the App on your demo schema, show the
+  *Certified* badge in Catalog Explorer, and say why it is a data-steward right.
+- **The comment shortcut** (step 1): on your demo schema, write the whole at-risk rule into the table comment of
+  `gold_customer_classifications` and re-ask: Genie One gets everything right. Then ask the room who owns that
+  comment and who reviews it. Put the plain comment back afterwards: re-run `03_genie_assets` on your schema at the
+  step your demo needs (any step from `1 · comments` on rewrites the comments).
+- **Domain** (step 6): in **Discover**, **Create domain** → **Customer Retention**, add the certified tables, the
+  metric view and the dashboard of your demo schema; then open it with the room under **Browse by domain**.
+  **View recommended domains** shows the domains Genie suggests from the catalog: worth a look, create only yours.
+- **Pages** (step 7): attendees draft their own three Pages (drafts are used only in their owner's Genie One
+  conversations, so they never leak to a neighbour). Make them click the citation in the answer. Publishing
+  reaches **every** Genie One user of the account: nobody publishes during the workshop; if you want one official
+  set afterwards, that is a governance decision for the data owners.
+- **Pages off on a workspace**: show the three Page texts from the App and explain what they would add: the
+  at-risk definition, today known only to each attendee's agent, becomes a company-wide, owned and citable
+  definition, so Genie One answers correctly even for people who have no agent (measured: 4/4 without an agent).
+
+## 1.6 Catch-up
+
+`setup/03_genie_assets` builds a schema at a given step (cumulative, idempotent). A lower step trashes the agent and
+the dashboard only if the notebook created them, and resets the metric view and all comments whoever made them. Its
+**Build up to step** values are the App's step numbers: `base` (the default), `1 · comments`, `2 · metric view`,
+`3 · agent`, `4 · dashboard`, `all` (bare digits work too). Certification is skipped for students (⚠️, expected).
+If the room is late at step 2, have the stragglers run `3 · agent` right away: their agent then has time to be
+indexed before step 5, and they can still read through steps 2–4 in the App. The notebook builds nothing for steps 6 (domain,
+account-level) and 7 (Pages, drafted by each attendee in the UI): it only prints your instructions for them.
+
+## 1.7 Troubleshooting (room-level)
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Everyone gets the same answer at every step | old chat continued, or the first sentence dropped | new chat, paste the whole text |
+| An answer about another country, currency or company | the scope was removed from the question | paste the full text again |
+| No delegation at step 5 | agent not indexed yet (< 15–20 min) | wait, re-ask in a new chat; show your demo schema meanwhile |
+| Genie One "has no warehouse" | CAN USE missing | grant it on the workshop warehouse |
+| `PERMISSION_DENIED` on certification | expected for students | your demo |
+| No **Create page** in Discover, or "Knowledge pages are not enabled for this account" | Pages preview off | step 7 = your explanation |
+| "You've reached your budget. Contact your admin to request a budget increase." | the account's Genie budget blocks this user (see §1.1) | the attendee pairs with a neighbour, or watches your screen, for the remaining re-asks. Do not send them to their Genie Agent instead: agents count against the same budget (tag `genie`) |
+
+## 1.8 Cleanup
+
+Attendees going on to Workshop 2 skip item 1: its setup runs `teardown_w1` for them. Per attendee:
+
+1. `setup/00_load_raw_data` with `mode = teardown_w1` removes the Workshop 1 objects too: the metric view,
+   `ref_retention_offers`, the Genie Agent whose description carries `[energy_w2 <catalog>.<schema>]`, the
+   catch-up dashboard in `/Users/<user>/energy_w2/<schema>/`, and a "Retention cockpit…" dashboard built in the UI
+   anywhere in the attendee's home folder (up to 3 folders deep), only if one of its datasets reads this schema.
+   `mode = teardown_all` drops the schema.
+2. An agent without the marker in its description, or a dashboard renamed to something else, is not found: delete
+   it in the UI (**Move to trash**).
+3. Draft Pages: each attendee deletes their own (open the Page → **More actions → Delete**).
+
+Facilitator, after the event:
+
+- [ ] Delete the **Customer Retention** domain.
+- [ ] Unpublish and delete any published Pages.
+- [ ] Drop the room schema (`energy_room`) and your demo schema; remove the attendee grants if the catalog is not
+      reused.
+
+## 1.9 Dry-run checklist (Workshop 1)
+
+The App's labels below were checked in the UI. Re-check them the day before: the products change often.
+
+- [ ] **Catalog Explorer** (step 1): **AI generate** sits in the table's **Columns** card (not next to the
+      description) and opens **Edit column comments**, one suggestion per column → **Save all**. Table descriptions:
+      **Edit description** under **About this table**.
+- [ ] **+ New → Metric view** (step 2): **Create metric view** (name, catalog, schema) → the editor opens on **UI** →
+      switch to **YAML**, replace the prefilled `version: '1.1'` with the App's YAML → **Save** (otherwise the SQL
+      statement).
+- [ ] **+ New → Genie Agent** (step 3): **Select tables manually** → **Connect your data** (the **Metric views**
+      filter finds the metric view) → **Create manually**. The agent opens with an AI name and description. Then
+      **Configure → About** (**Edit About this agent**: Name, Default warehouse; **Edit Description**: the marker;
+      **Edit Common questions**), **Instructions** (**General Instructions**), **Examples** (**Add → Example query**:
+      Instruction title + SQL). An agent built in the UI has **no folder**: teardown finds it by its name and the
+      marker in its description.
+- [ ] **+ New → Dashboard** (step 4): created as "New Dashboard" + date in the home folder (it can stay there:
+      teardown finds it by its "Retention cockpit…" name and its datasets), renamed by its title; **Data → Add SQL
+      dataset** (the editor starts on another catalog: the App's SQL uses full names); **Publish** with **Share data
+      permission (default)**; **View published** → **Genie Code** answers questions about the dashboard.
+- [ ] Genie One (`/one`): how the answer shows its steps (search, assets opened, SQL, delegation to the agent).
+- [ ] **Discover** (step 6): **Create domain**, **View recommended domains**, **Browse by domain**. Attendees look
+      only.
+- [ ] **Pages** (step 7): **Discover → Create → Create page**; title, **Domain** = **General**, **Synonyms** (**Add
+      synonym**, Enter, one at a time), **Description**; the **Page body** starts with *Definition* / *Business use*:
+      select all and paste, the Markdown becomes headings, bold and lists; **Save as draft** → a **Draft** badge, with
+      **Edit**, **Publish** (never during the workshop) and **More actions** (**Delete**). In Genie One each sentence
+      carries a citation that opens a card (Page, domain, owner, synonyms, **View full page**), and **Genie Ontology**
+      under the answer lists the Pages. When the preview is off, Discover has no **Create page**.
+- [ ] Timing of the agent indexing on the day (15–20 min measured).
+
+---
+
+# Workshop 2 · Lakeflow Designer + Genie Code
+
+**Workshop 2**: Lakeflow Designer + Genie Code, about 2 hours, English. Played after Workshop 1, in the same schema:
+attendees rebuild by hand the data products Workshop 1 started from, from 5 raw files to a retention call list.
+Open the App's Workshop 2 track with `?facilitator=1` for timings and talking points next to each exercise.
+
+## 2.1 At a glance
 
 | | |
 |---|---|
 | Attendees build | visual data prep `energy_customer_360` (3 Outputs), model `consumption_classifier` (Unity Catalog, alias `champion`), pipeline `energy_retail_classification_pipeline`, the retention list |
 | Each attendee works in | their own schema `<CATALOG>.energy_<login>` in the shared catalog `retail_energy_workshops`, and their own home folder |
 | Course material | the repo, cloned by each attendee as a **Git folder** in their home. It is read-only: attendee work goes **outside** it |
-| Escape hatches | an SQL fallback for every Designer step (`solutions/`), a reference training notebook, a reference pipeline source, and `setup/01_fast_forward_to_w2` (all Workshop 1 outputs in about 5 minutes) |
-| Not in Workshop 1 | AI/BI dashboards, Genie Q&A. They are Workshop 2, which starts from these tables |
+| Escape hatches | an SQL fallback for every Designer step (`solutions/`), a reference training notebook, a reference pipeline source, and `setup/01_fast_forward` (all the data products in about 5 minutes) |
+| Not in Workshop 2 | AI/BI dashboards, Genie One. They are Workshop 1, played first on the same data products (built for it by the fast-forward) |
 
-## 2. Before the event
+## 2.2 Before the event
 
 ### One week before: workspace readiness (organiser + facilitator)
 
@@ -36,15 +244,16 @@ people, teardown, and what to re-check in the dry run.
 - [ ] The App `energy-workshops` is deployed and every attendee can open it. The first visit shows a
       **Permission Requested · energy-workshops** consent screen (identity only: name and e-mail): attendees click
       **Authorize**, once.
-- [ ] Workshop 2 the same week? Prepare the room schema `energy_room` (see `workshop-2-aibi-genie/README.md`).
+- [ ] Workshop 1 (Genie One) comes first, on the same schemas: its own checklist is in part 1 (§1.1), its demo
+      schema `energy_room` in `workshop-1-aibi-genie/README.md`.
 
 ### 2–3 days before: dry run (one person, as a non-admin attendee, about 2h)
 
 Run the whole workshop from the App, in a fresh schema, exactly as attendees will. Tick the
-[dry-run checklist](#9-dry-run-checklist) as you go and write down:
+[dry-run checklist](#29-dry-run-checklist) as you go and write down:
 
-- [ ] the time each exercise really takes (adjust §3);
-- [ ] the numbers you get at each checkpoint (compare with §5);
+- [ ] the time each exercise really takes (adjust §2.3);
+- [ ] the numbers you get at each checkpoint (compare with §2.5);
 - [ ] any UI label that differs from the App text (report them to the workshop maintainers);
 - [ ] how long `ai_classify` takes on the 80 messages, and the first pipeline update.
 
@@ -54,33 +263,33 @@ Then tear down (`setup/00_load_raw_data`, `mode = teardown_all`) and delete the 
 
 - [ ] Open the App with `?facilitator=1`, and the workspace, on the projector.
 - [ ] Warm up the SQL warehouse (run any query).
-- [ ] Have `setup/01_fast_forward_to_w2` and the `solutions/` folder open in your own Git folder.
+- [ ] Have `setup/01_fast_forward` and the `solutions/` folder open in your own Git folder.
 - [ ] If you pushed a last-minute fix to the repo, tell attendees to **Pull** their Git folder.
 
-## 3. Timing (2 hours)
+## 2.3 Timing (2 hours)
 
 | Clock | Module | Min | Where | Must be done before moving on |
 |---|---|---|---|---|
 | 0:00 | Welcome: the brief | 10 | App | profile drawer filled (catalog, schema) |
-| 0:10 | Setup: Git folder, Genie Code skills, Run all `00_load_raw_data` | 10 | notebook | `raw_*` tables exist |
+| 0:10 | Setup: Pull the Git folder, Genie Code skills, `00_load_raw_data` `teardown_w1` then `load` | 10 | notebook | `raw_*` tables exist, no gold table left |
 | 0:20 | Ex1 · Sources and exploration | 10 | Designer | 5 Sources named right |
 | 0:30 | Ex2 · Customer energy profile | 25 | Designer + Genie Code | `gold_customer_energy_profile` written (10,000 rows) |
 | 0:55 | Ex3 · AI topics | 20 | Designer | `silver_message_topics` (80) + `gold_customer_topics` (9,250) |
-| 1:15 | Break | 5 | | anyone behind runs a fallback now (§6) |
+| 1:15 | Break | 5 | | anyone behind runs a fallback now (§2.6) |
 | 1:20 | Ex4 · Train K-Means with Genie Code | 20 | notebook | model with alias `champion` + JSON description |
 | 1:40 | Ex5 · Inference pipeline with Genie Code | 15 | pipeline | `gold_customer_classifications` (10,000) |
 | 1:55 | Graduation: contract check + retention list | 5 | notebook + SQL | no ❌ |
-| 2:00 | Wrap-up and bridge to Workshop 2 | 5 | App | |
+| 2:00 | Wrap-up | 5 | App | |
 
 The plan is 125 minutes with the break. Where to cut if you run late:
 
 - Ex1 is the cheapest to shorten: demo the folder trap and the sampled preview on the projector, attendees add their
   Sources.
 - In Ex3, give branch B's Genie Code prompt (App, Ex3 payloads) instead of building it by hand.
-- Past 1:30 with Ex4 not started, run Ex4 as a demo and have attendees run the reference notebook (§6).
+- Past 1:30 with Ex4 not started, run Ex4 as a demo and have attendees run the reference notebook (§2.6).
 - The bonus exercises are for fast attendees and for after the session. Never present them to the whole room.
 
-## 4. Module notes
+## 2.4 Module notes
 
 The talking points are in the App (`?facilitator=1`). Below: the one message per module, and where people get stuck.
 
@@ -88,7 +297,10 @@ The talking points are in the App (`?facilitator=1`). Below: the one message per
 the most likely to leave, and nobody sees it because it sits in 5 files nobody joined. Insist on the profile drawer:
 every copy button depends on the right catalog and schema.
 
-**Setup.** Stuck points: no `CREATE SCHEMA` grant (fix it for the room, not per person); "schema owned by someone
+**Setup.** Workshop 2 starts by resetting the schema Workshop 1 used: `00_load_raw_data` with `mode = teardown_w1`
+(removes the data products, the model, the pipeline and the Workshop 1 metric view, agent and dashboard; keeps the
+raw data), then `mode = load`. Attendees already have the Git folder from Workshop 1: they click **Pull**. Stuck
+points: no `CREATE SCHEMA` grant (fix it for the room, not per person); "schema owned by someone
 else" (two people with the same login prefix: change the `schema` widget **and** the App profile); the AI Dev Kit
 installer failing (skip it, Genie Code works without the skills).
 
@@ -101,7 +313,7 @@ room to skip the step. The installer calls GitHub's anonymous API (≈ 60 reques
 start it at once and some get HTTP 403 or 429, they retry at the break.
 
 **Why `raw_*` tables if Ex1 uses the files?** They are typed copies of the 5 files, kept as a safety net (Designer
-fallback when a file loads badly, the SQL fallbacks, the graduation query) and used by the fast-forward and Workshop 2.
+fallback when a file loads badly, the SQL fallbacks, the graduation query) and used by the fast-forward and Workshop 1.
 In Designer's **Browse existing data** they are listed *above* the `raw_data` volume: say out loud "pick the file in the
 volume, not the table". If someone used a table, it is not wrong (same data, already typed); let them carry on.
 
@@ -137,7 +349,7 @@ The second message is that labels need definitions. The Designer AI Function tak
 only, `ai_classify` tags "Can you explain my bill for the month of March?" (×4 months) and "Estimate far too high
 compared to my actual consumption." as *billing dispute*: 12 messages instead of 7, and the retention list grows from
 86 to about 137 customers. The App therefore has attendees paste an expression in **Column to classify** that
-prepends a one-line definition of each label (§10). Ask the room to filter `message_topics` on `billing dispute`:
+prepends a one-line definition of each label (§2.10). Ask the room to filter `message_topics` on `billing dispute`:
 everyone should see the same 7 messages. If time allows, show the "names only" version on the projector first: it is
 a good AI-governance moment.
 
@@ -148,7 +360,7 @@ left-only output must be empty after **Run all**.
 **Ex4.** Genie Code in a notebook: the right-rail **Genie Code** pane, **New chat**. There is no mode to switch: it
 writes and runs the cells by itself and comments each step (about 5 minutes in the dry run). Make sure people click
 **Accept all cells** at the end, or the cells stay pending. The prompt pins the 5 features (not `weekend_ratio`), the label rule
-and the description format, because Ex5 and Workshop 2 depend on them. If someone's Peak Heavy has only ~1,600
+and the description format, because Ex5 and the graduation depend on them. If someone's Peak Heavy has only ~1,600
 customers, `weekend_ratio` went into the model: K-Means found the business customers instead. That makes a good
 stretch question for fast attendees. Stuck points: Genie Code using `target_profile` (stop it, it is the
 generator's answer key); `Decimal` errors (cast to float); a prose description instead of a bare JSON object (send the
@@ -169,12 +381,12 @@ and the label map read from the model description. The first update takes 2–5 
 lineage message.
 
 **Graduation.** `02_validate_contract` on everyone's schema, then the retention query. Read a few attendees' numbers
-out loud. They will be close, not identical (§5).
+out loud. They will be close, not identical (§2.5), and close to the ones Genie One gave in Workshop 1.
 
-**Wrap-up.** Show the lineage graph from `gold_customer_classifications`. Ask people to **keep their schema** if they
-come to Workshop 2.
+**Wrap-up.** Show the lineage graph from `gold_customer_classifications`: the data products Workshop 1 started from
+are now built by hand, and the attendees know every rule behind them. Cleanup: §2.8.
 
-## 5. Numbers to expect
+## 2.5 Numbers to expect
 
 From `app/src/content/checkpoints.json` (computed from the shipped data by `scripts/compute_checkpoints.py`):
 
@@ -193,7 +405,7 @@ From `app/src/content/checkpoints.json` (computed from the shipped data by `scri
 
 Why attendees' numbers differ from the proxy:
 
-- **AI labels.** The proxy uses the source system's `interaction.category`. With the label definitions (§10),
+- **AI labels.** The proxy uses the source system's `interaction.category`. With the label definitions (§2.10),
   `ai_classify` agrees on the 7 dispute messages in most runs. One stray borderline label, typically "Estimate far
   too high…", moves (b) from 86 to about 113. Without definitions (label names only), expect about 137 /
   €516,543.
@@ -202,10 +414,10 @@ Why attendees' numbers differ from the proxy:
   ≈ 4,468 and, with the label definitions, retention (b) ≈ 88 customers (reference run), close to the
   proxy's 86. With `weekend_ratio` in the model, Peak Heavy drops to about 1,618 and (b) to about 41.
 
-## 6. Catch-up playbook (fast-forward)
+## 2.6 Catch-up playbook (fast-forward)
 
 Use the break at 1:15 as the catch-up point. The App shows every fallback under each exercise, and the files are in
-`workshop-1-designer-genie-code/solutions/` in everyone's Git folder.
+`workshop-2-designer-genie-code/solutions/` in everyone's Git folder.
 
 | Behind on | Fastest unblock (≈ time) | What they keep |
 |---|---|---|
@@ -215,13 +427,13 @@ Use the break at 1:15 as the catch-up point. The App shows every fallback under 
 | Ex3: AI Functions unavailable for the room | `ex3a_message_topics_no_ai.sql` (maps `interaction.category`). Facilitator decision | same tables, no AI |
 | Ex4: Genie Code failed | Run `solutions/ex4_train_consumption_classifier` from the Git folder, widgets `catalog` / `schema` (3 min) | Ex5 with Genie Code |
 | Ex5: pipeline failed | Copy `solutions/ex5_classification_pipeline.py` to the home folder, use it as the pipeline source, add the configuration keys `catalog` / `schema` and the environment dependencies, run (5 min) | graduation |
-| More than 20 minutes behind | `setup/01_fast_forward_to_w2` on their schema (≈ 5 min): it builds every Workshop 1 output. They then follow the remaining exercises as a read-along, or redo one on top | graduation, Workshop 2 |
+| More than 20 minutes behind | `setup/01_fast_forward` on their schema (≈ 5 min): it builds all the data products. They then follow the remaining exercises as a read-along, or redo one on top | graduation |
 
 Fast-forward caveats: it **replaces** the tier-1 tables and moves `champion` to a new model version. If the attendee
-already ran their own pipeline, `gold_customer_classifications` is managed by that pipeline: keep it, or delete the
-pipeline first. The visual data prep is never touched.
+already ran their own pipeline, the fast-forward deletes it: its materialized view `gold_customer_classifications`
+cannot be overwritten (the pipeline code stays in their home folder). The visual data prep is never touched.
 
-## 7. Troubleshooting (room-level)
+## 2.7 Troubleshooting (room-level)
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
@@ -235,11 +447,11 @@ pipeline first. The visual data prep is never touched.
 | UI label differs from the App | Designer UI changed since the dry run | say so, give the new label, report it after the session |
 | "Pull" fails in a Git folder | the attendee edited files inside it | **Clone** their changes to the home folder, discard in the Git folder, Pull |
 
-## 8. Teardown
+## 2.8 Teardown
 
 Per attendee (they can do it themselves, it only touches their own objects):
 
-1. `setup/00_load_raw_data` with `mode = teardown_w1` (keeps the raw data, for Workshop 2 or a redo) or
+1. `setup/00_load_raw_data` with `mode = teardown_w1` (keeps the raw data, for a redo) or
    `mode = teardown_all` + the schema name in `confirm` (drops the schema).
 2. Delete the visual data prep: **⋮ → Move to trash** (or `databricks workspace delete "/Workspace/Users/<user>/energy_customer_360.designer.ipynb"`).
 3. Delete or pause any **Schedule** they created (bonus 2): **Schedule → ⋮ → Delete**, or in **Jobs & Pipelines**.
@@ -253,9 +465,9 @@ Facilitator, after the event:
       agreed retention period, and only schemas of this event.
 - [ ] Remove the attendee grant on the catalog if the catalog is not reused.
 - [ ] Check for running schedules: **Jobs & Pipelines**, filter on `energy_`.
-- [ ] Workshop 2 done too? Drop `energy_room`.
+- [ ] Both workshops done? Drop `energy_room` (the Workshop 1 demo schema).
 
-## 9. Dry-run checklist
+## 2.9 Dry-run checklist
 
 **Dry run of 2026-12-02** (one non-admin-like attendee, fresh schema, public Git folder, Designer + Genie Code, no
 fallbacks): every exercise produced the contract tables and `02_validate_contract` showed **✅ 144 · ⚠️ 0 · ❌ 0**,
@@ -295,7 +507,7 @@ Still to check before the event:
 - [ ] Bonus 1–3: **Visualization** Counter/Bar, **Schedule** + **Pause**, **Version history** diff, **Parameters → Use
       a parameter** on the Output **Location**.
 
-## 10. Reference: topic labels
+## 2.10 Reference: topic labels
 
 Labels (exact text): `billing dispute`, `service outage`, `tariff inquiry`, `meter issue`, `general feedback`.
 
@@ -308,197 +520,7 @@ concat('Energy supplier customer message. Labels: billing dispute = contests the
 SQL fallbacks (`solutions/ex3a_message_topics.sql`, `ex3_silver_message_topics.sql`) use `ai_classify` v2.1 with one
 description per label, which tagged exactly the 7 dispute messages in 3 out of 3 runs on the workshop workspace.
 
-No-AI mapping (`ex3a_message_topics_no_ai.sql`, same as `setup/01_fast_forward_to_w2` with
+No-AI mapping (`ex3a_message_topics_no_ai.sql`, same as `setup/01_fast_forward` with
 `topic_mode = deterministic`): `billing_dispute` → billing dispute · `outage`, `voltage_quality` → service outage ·
 `tariff_change`, `contract_info`, `consumption_question` → tariff inquiry · `meter_issue`, `meter_installation`,
 `estimated_reading` → meter issue · everything else → general feedback.
-
----
-
-# Workshop 2 · Teach Genie One your business
-
-About 2 hours, English. Attendees ask **Genie One** one business question ("who are our at-risk customers, how much
-annual revenue is at stake in each region, and what retention offer should we make to each of them?"), then add
-context to the platform one asset at a time and ask again after each step, in a **new chat** every time. The answer
-moves from a confident guess to the governed answer. The App's Workshop 2 track has every step, payload and the
-scorecard; open it with `?facilitator=1` for the talking points.
-
-## W1. Before the event
-
-- [ ] One start for everybody, after Workshop 1 or not: `00_load_raw_data` + `01_fast_forward_to_w2` (≈ 8 min, its
-      last cell runs `02_validate_contract`). Start it while you introduce the workshop. After Workshop 1 it deletes
-      the attendee's Ex5 pipeline: a pipeline-owned materialized view cannot become the plain table Workshop 2 needs.
-- [ ] Attendees have **CAN USE** on the workshop SQL warehouse (Genie One, the agent and the dashboard all need one).
-- [ ] **Genie budget (D-7)**: Genie One and Genie Agents can be capped by an **account budget** (a Unity Gateway
-      budget on the tag `databricks-product = genie`, with **Block usage** and per-user thresholds; see the Databricks
-      docs on Genie budgets). Ask the account admin to check **account console → Usage → Budgets** for such a budget
-      and, if there is one, to add an **override for the attendee group** on the event day. Once blocked, a user gets
-      "You've reached your budget. Contact your admin to request a budget increase." Human users have a free monthly
-      allowance, service principals none; daily thresholds reset at 00:00 UTC. Measured: a service principal was
-      blocked after about 25 heavy questions.
-- [ ] **Pages**: check that Knowledge Pages are enabled on the account (a preview an account admin turns on in the
-      account console → Previews). Measured: a non-admin can create and delete a **draft** Page in the default
-      **General** domain, with no domain rights. Off → step 7 becomes your explanation (see W5).
-- [ ] **Domain**: you hold MANAGE DISCOVER (account level) to create the "Customer Retention" domain in step 6.
-- [ ] **Certification**: you hold data-steward rights on the `system.certification_status` tag policy, for the
-      step-1 demo. Attendees cannot certify.
-- [ ] **Rehearse with a fresh user** (no Genie One history). Genie One recalls your earlier conversations, and its
-      ontology keeps **knowledge snippets** learned from the SQL, dashboards and agents run on tables you can read
-      (seen 2026-12-07: 20 snippets spelling out the at-risk rule, even after `03_w2_assets base`). There is no API to
-      delete them: with your usual account step 0 is never cold. A fresh schema helps only partly (Genie One then
-      skips snippets of other schemas, but still lists them).
-- [ ] Grant attendees `SELECT` on your demo schema only **after step 0**: snippets learned on it reach anyone who can
-      read it.
-- [ ] Prepare your **demo schema with its agent at least 20 minutes before step 5** (`setup/03_w2_assets`, **Build up
-      to step** = `3 · agent`, or `all` for the dashboard too), so you can show the delegation on the projector even if
-      attendees' agents are still being indexed.
-
-## W2. Timing (about 2 hours)
-
-| Clock | Step | Min | Watch out for |
-|---|---|---|---|
-| 0:00 | Start here: load + fast-forward, for everybody | 10 | ≈ 8 min: start it first, introduce meanwhile |
-| 0:10 | 0 · Baseline (`03_w2_assets` `step = base`, first ask) | 10 | everyone pastes the **whole** text in a **new** chat |
-| 0:20 | 1 · Comments (+ your certification demo) | 15 | meaning only, no business rule |
-| 0:35 | 2 · Metric view | 15 | ask only once it is a few minutes old |
-| 0:50 | 3 · Genie Agent, tested directly | 15 | **note the creation time**: indexing takes 15–20 min |
-| 1:05 | 4 · Dashboard (while the agent is indexed) | 15 | no Genie One effect: it is the product walk-through |
-| 1:20 | 5 · Re-ask | 5 | ≥ 20 min after step 3; no delegation yet → wait 5 min, new chat |
-| 1:25 | 6 · Domain (you) | 10 | account-level: attendees watch |
-| 1:35 | 7 · Pages (drafts), then re-ask | 15 | drafts only, never **Publish**; click the citation in the answer |
-| 1:50 | 8 · Ontology | 5 | no new question: map each citation of the step-7 answer to its asset |
-| 1:55 | Wrap-up: where each kind of knowledge belongs + the unseen question | 5 | new chat, same first sentence; cleanup |
-
-The order is deliberate: the agent (step 3) comes **before** the dashboard (step 4) so that Genie One has had about
-20 minutes to index it when people re-ask in step 5.
-
-**Keep the number of questions low.** Every re-ask is a heavy question for Genie One (10–25 internal steps). The
-flow needs 6 Genie One questions (steps 0, 1, 2, 5 and 7, and the unseen question of the wrap-up) plus the 2 test
-questions to the agent in step 3: 8 in all. Ask attendees not to add more: extra questions eat into the Genie budget
-(see W1) and leave them stuck before the wrap-up.
-
-## W3. The three traps (explain them at step 0)
-
-1. **Memory**: Genie One recalls your past conversations (no off switch). Every re-ask = a **new chat** + the first
-   sentence "Start from scratch and do not reuse my earlier conversations…". Otherwise the first answer anchors
-   every later one and the new asset is ignored.
-2. **Scope**: the question names "the data and assets of `<catalog>.<schema>`", never "the tables". Unscoped, Genie
-   One searched the whole account and answered from another team's real customer catalog. "The tables" made it
-   ignore the metric view and the agent.
-3. **Index lag**: a new metric view is found after a few minutes, a new Genie Agent after about 15–20 minutes, a
-   draft Page within minutes (no lag measured).
-
-## W4. What to expect at each step (measured with a clean student-like user)
-
-| Step | Genie One's "at risk" | Customers · revenue | What changed |
-|---|---|---|---|
-| 0 baseline | `churn_risk_score ≥ 0.70` | ≈ 904 · ≈ €89M | nothing to go on: a confident guess; the offer is already right (`ref_retention_offers`) |
-| 1 comments | invented (no churn score any more) | e.g. 3,454 · €17M | comments are read and obeyed; without a definition it improvises |
-| 2 metric view (a few min old) | still invented | e.g. 6,674 · €23M | the governed revenue formula is used; "at risk" still missing |
-| 3 agent, asked directly | Peak Heavy ∧ flat ∧ ever disputed | **88 · €305,402** | the team's playbook knows the rule |
-| 4 dashboard | — | — | no Genie One effect in any run |
-| 5 re-ask (agent ≈ 20 min old) | delegated to the agent | **88 · €305,402** + offer | routing: Genie One hands the question to the agent |
-| 7 draft Pages | the Page's definition, **cited inline** (a citation after each sentence) | **88 · €305,402** + offer | modeled knowledge: each Page quoted as a source, used within minutes |
-
-Pages alone are enough: on a schema at step 2 (comments + metric view, **no agent**), the three draft Pages gave
-4/4 at +3 and +12 minutes, each cited inline, against 1/4 for the same schema without them. At step 7 the numbers
-are already right (step 5), so the new thing to show is the citation of the Page.
-
-The strongest teaching moment: **without a governed definition, Genie One invents a different "at risk" every
-time** (904 → 3,454 → 6,674 → …). Ask two attendees to read their numbers out loud at step 1 or 2.
-
-Each attendee's truth is their own Workshop 1 graduation number (step 0 computes it). The App shows the estimate
-from the shipped data (≈ 86 customers, ≈ €303,199 a year, from the generator's answer key); the measured runs in
-this table, on a reference schema with a real model and AI labels, gave 88 · €305,402. Expect the same range.
-
-## W5. Your demos
-
-- **Certification** (step 1): run the "certify the 5 tables" SQL of the App on your demo schema, show the
-  *Certified* badge in Catalog Explorer, and say why it is a data-steward right.
-- **The comment shortcut** (step 1): on your demo schema, write the whole at-risk rule into the table comment of
-  `gold_customer_classifications` and re-ask: Genie One gets everything right. Then ask the room who owns that
-  comment and who reviews it. Put the plain comment back afterwards: re-run `03_w2_assets` on your schema at the
-  step your demo needs (any step from `1 · comments` on rewrites the comments).
-- **Domain** (step 6): in **Discover**, **Create domain** → **Customer Retention**, add the certified tables, the
-  metric view and the dashboard of your demo schema; then open it with the room under **Browse by domain**.
-  **View recommended domains** shows the domains Genie suggests from the catalog: worth a look, create only yours.
-- **Pages** (step 7): attendees draft their own three Pages (drafts are used only in their owner's Genie One
-  conversations, so they never leak to a neighbour). Make them click the citation in the answer. Publishing
-  reaches **every** Genie One user of the account: nobody publishes during the workshop; if you want one official
-  set afterwards, that is a governance decision for the data owners.
-- **Pages off on a workspace**: show the three Page texts from the App and explain what they would add: the
-  at-risk definition, today known only to each attendee's agent, becomes a company-wide, owned and citable
-  definition, so Genie One answers correctly even for people who have no agent (measured: 4/4 without an agent).
-
-## W6. Catch-up
-
-`setup/03_w2_assets` builds a schema at a given step (cumulative, idempotent, removes only what it created). Its
-**Build up to step** values are the App's step numbers: `base`, `1 · comments`, `2 · metric view`, `3 · agent`,
-`4 · dashboard`, `all` (bare digits work too). Certification is skipped for students (⚠️, expected). If the room is
-late at step 2, have the stragglers run `3 · agent` right away: their agent then has time to be indexed before
-step 5, and they can still read through steps 2–4 in the App. The notebook builds nothing for steps 6 (domain,
-account-level) and 7 (Pages, drafted by each attendee in the UI): it only prints your instructions for them.
-
-## W7. Troubleshooting (room-level)
-
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| Everyone gets the same answer at every step | old chat continued, or the first sentence dropped | new chat, paste the whole text |
-| An answer about another country, currency or company | the scope was removed from the question | paste the full text again |
-| No delegation at step 5 | agent not indexed yet (< 15–20 min) | wait, re-ask in a new chat; show your demo schema meanwhile |
-| Genie One "has no warehouse" | CAN USE missing | grant it on the workshop warehouse |
-| `PERMISSION_DENIED` on certification | expected for students | your demo |
-| No **Create page** in Discover, or "Knowledge pages are not enabled for this account" | Pages preview off | step 7 = your explanation |
-| "You've reached your budget. Contact your admin to request a budget increase." | the account's Genie budget blocks this user (see W1) | the attendee pairs with a neighbour, or watches your screen, for the remaining re-asks. Do not send them to their Genie Agent instead: agents count against the same budget (tag `genie`) |
-
-## W8. Cleanup
-
-Per attendee:
-
-1. `setup/00_load_raw_data` with `mode = teardown_w1` removes the Workshop 2 objects too: the metric view,
-   `ref_retention_offers`, the Genie Agent whose description carries `[energy_w2 <catalog>.<schema>]`, the
-   catch-up dashboard in `/Users/<user>/energy_w2/<schema>/`, and a "Retention cockpit…" dashboard built in the UI
-   anywhere in the attendee's home folder (up to 3 folders deep), only if one of its datasets reads this schema.
-   `mode = teardown_all` drops the schema.
-2. An agent without the marker in its description, or a dashboard renamed to something else, is not found: delete
-   it in the UI (**Move to trash**).
-3. Draft Pages: each attendee deletes their own (open the Page → **More actions → Delete**).
-
-Facilitator, after the event:
-
-- [ ] Delete the **Customer Retention** domain.
-- [ ] Unpublish and delete any published Pages.
-- [ ] Drop the room schema (`energy_room`) and your demo schema; remove the attendee grants if the catalog is not
-      reused.
-
-## W9. Dry-run checklist (Workshop 2)
-
-The App's labels below were checked in the UI. Re-check them the day before: the products change often.
-
-- [ ] **Catalog Explorer** (step 1): **AI generate** sits in the table's **Columns** card (not next to the
-      description) and opens **Edit column comments**, one suggestion per column → **Save all**. Table descriptions:
-      **Edit description** under **About this table**.
-- [ ] **+ New → Metric view** (step 2): **Create metric view** (name, catalog, schema) → the editor opens on **UI** →
-      switch to **YAML**, replace the prefilled `version: '1.1'` with the App's YAML → **Save** (otherwise the SQL
-      statement).
-- [ ] **+ New → Genie Agent** (step 3): **Select tables manually** → **Connect your data** (the **Metric views**
-      filter finds the metric view) → **Create manually**. The agent opens with an AI name and description. Then
-      **Configure → About** (**Edit About this agent**: Name, Default warehouse; **Edit Description**: the marker;
-      **Edit Common questions**), **Instructions** (**General Instructions**), **Examples** (**Add → Example query**:
-      Instruction title + SQL). An agent built in the UI has **no folder**: teardown finds it by its name and the
-      marker in its description.
-- [ ] **+ New → Dashboard** (step 4): created as "New Dashboard" + date in the home folder (it can stay there:
-      teardown finds it by its "Retention cockpit…" name and its datasets), renamed by its title; **Data → Add SQL
-      dataset** (the editor starts on another catalog: the App's SQL uses full names); **Publish** with **Share data
-      permission (default)**; **View published** → **Genie Code** answers questions about the dashboard.
-- [ ] Genie One (`/one`): how the answer shows its steps (search, assets opened, SQL, delegation to the agent).
-- [ ] **Discover** (step 6): **Create domain**, **View recommended domains**, **Browse by domain**. Attendees look
-      only.
-- [ ] **Pages** (step 7): **Discover → Create → Create page**; title, **Domain** = **General**, **Synonyms** (**Add
-      synonym**, Enter, one at a time), **Description**; the **Page body** starts with *Definition* / *Business use*:
-      select all and paste, the Markdown becomes headings, bold and lists; **Save as draft** → a **Draft** badge, with
-      **Edit**, **Publish** (never during the workshop) and **More actions** (**Delete**). In Genie One each sentence
-      carries a citation that opens a card (Page, domain, owner, synonyms, **View full page**), and **Genie Ontology**
-      under the answer lists the Pages. When the preview is off, Discover has no **Create page**.
-- [ ] Timing of the agent indexing on the day (15–20 min measured).
-

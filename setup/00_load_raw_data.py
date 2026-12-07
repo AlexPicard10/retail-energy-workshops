@@ -2,9 +2,10 @@
 # MAGIC %md
 # MAGIC # Retail energy workshops: load the raw data into your schema
 # MAGIC
-# MAGIC Run this notebook **once**, at the start of Workshop 1 (or before the Workshop 2 fast-forward). It creates your
-# MAGIC schema, a `raw_data` volume with the 5 raw files that ship with this repo (one subfolder per file), and a typed
-# MAGIC Delta copy of each file (`raw_*` tables). No data is generated and nothing runs on your laptop.
+# MAGIC Run this notebook at the start of each workshop: Workshop 1 runs it (mode `load`) before the fast-forward;
+# MAGIC Workshop 2 runs it with `teardown_w1`, then `load`. It creates your schema, a `raw_data` volume with the 5 raw
+# MAGIC files that ship with this repo (one subfolder per file), and a typed Delta copy of each file (`raw_*` tables).
+# MAGIC No data is generated and nothing runs on your laptop.
 # MAGIC
 # MAGIC **How to run**
 # MAGIC 1. Open this notebook from your Git folder (`/Users/<you>/retail-energy-workshops/setup/`).
@@ -20,7 +21,7 @@
 # MAGIC | Mode | What it does |
 # MAGIC |---|---|
 # MAGIC | `load` | schema + volume `raw_data` + 5 files + 5 `raw_*` tables + checks |
-# MAGIC | `teardown_w1` | removes the Workshop 1 outputs (tier-1 tables, inference pipeline, model, MLflow runs) and keeps the raw data, so you can start Workshop 1 again |
+# MAGIC | `teardown_w1` | removes what Workshop 1 left: the data products (tier-1 tables, inference pipeline, model, MLflow runs) and the Workshop 1 assets; keeps the raw data. Workshop 2 starts with it |
 # MAGIC | `teardown_all` | drops your whole schema (`CASCADE`). Type the schema name in the **confirm** widget first |
 
 # COMMAND ----------
@@ -113,26 +114,26 @@ INTERACTIONS_SCHEMA = (
     "resolution_time_hours: INT>, metadata: STRUCT<device: STRING, browser: STRING, session_duration_sec: INT>>"
 )
 TABLE_COMMENTS = {
-    "raw_customers": "Typed copy of raw_customers.csv, a safety net: Workshop 1 reads the CSV file in the raw_data volume. target_profile is the generator ground truth: never a model feature.",
-    "raw_consumption": "Typed copy of raw_consumption.csv, a safety net (Workshop 1 reads the file in the raw_data volume): one reading per customer per day, calendar year 2025.",
-    "raw_billing": "Typed copy of raw_billing.csv, a safety net (Workshop 1 reads the file in the raw_data volume): 12 monthly bills per customer.",
-    "raw_tariff_plans": "Typed copy of raw_tariff_plans.csv, a safety net (Workshop 1 reads the file in the raw_data volume): the 11 tariff plans.",
-    "raw_customer_interactions": "Typed copy of raw_customer_interactions.json (JSON Lines, nested structs), a safety net: Workshop 1 reads the file in the raw_data volume.",
+    "raw_customers": "Typed copy of raw_customers.csv, a safety net: Workshop 2 (Lakeflow Designer) reads the CSV file in the raw_data volume. target_profile is the generator ground truth: never a model feature.",
+    "raw_consumption": "Typed copy of raw_consumption.csv, a safety net (Workshop 2, in Lakeflow Designer, reads the file in the raw_data volume): one reading per customer per day, calendar year 2025.",
+    "raw_billing": "Typed copy of raw_billing.csv, a safety net (Workshop 2, in Lakeflow Designer, reads the file in the raw_data volume): 12 monthly bills per customer.",
+    "raw_tariff_plans": "Typed copy of raw_tariff_plans.csv, a safety net (Workshop 2, in Lakeflow Designer, reads the file in the raw_data volume): the 11 tariff plans.",
+    "raw_customer_interactions": "Typed copy of raw_customer_interactions.json (JSON Lines, nested structs), a safety net: Workshop 2 (Lakeflow Designer) reads the file in the raw_data volume.",
 }
 
-# Workshop 1 outputs (tier 1 + optional bonus tables) and the Workshop 2 assets built on them (setup/03_w2_assets):
+# The data products (tier 1 + optional bonus tables) and the Workshop 1 assets built on them (setup/03_genie_assets):
 # what teardown_w1 removes. Tier 0 (raw_*, volume) is kept.
 TIER1_TABLES = [
     "gold_customer_energy_profile", "silver_message_topics", "gold_customer_topics",
     "gold_customer_classifications", "gold_retention_list", "gold_anomaly_watchlist",
     "mv_customer_value", "ref_retention_offers",
 ]
-W2_FOLDER = f"/Users/{ME}/energy_w2/{SCHEMA}"            # 03_w2_assets: dashboard + agent of this schema
-W2_MARKER = f"[energy_w2 {CATALOG}.{SCHEMA}]"            # 03_w2_assets: in the agent description
+W2_FOLDER = f"/Users/{ME}/energy_w2/{SCHEMA}"            # 03_genie_assets: dashboard + agent of this schema
+W2_MARKER = f"[energy_w2 {CATALOG}.{SCHEMA}]"            # 03_genie_assets: in the agent description
 MODEL_NAME = "consumption_classifier"
 PIPELINE_NAME = "energy_retail_classification_pipeline"
 EXPERIMENT_PATH = f"/Users/{ME}/energy_consumption_classifier"
-RUN_SCOPE_TAG = "workshop_schema"  # set by 01_fast_forward_to_w2 on its MLflow runs: "<catalog>.<schema>"
+RUN_SCOPE_TAG = "workshop_schema"  # set by 01_fast_forward on its MLflow runs: "<catalog>.<schema>"
 
 
 def sql_str(text: str) -> str:
@@ -242,7 +243,7 @@ else:
 # MAGIC ## Load (mode = `load`): typed `raw_*` Delta tables
 # MAGIC
 # MAGIC These tables are the Designer fallback sources (if a file Source is slow or misbehaves) and the facts and
-# MAGIC dimensions Workshop 2 builds on. They are read from the files you just uploaded.
+# MAGIC dimensions Workshop 1 builds on. They are read from the files you just uploaded.
 
 # COMMAND ----------
 
@@ -326,8 +327,8 @@ if MODE == "load":
         raise RuntimeError(f"{len(failed)} check(s) failed, see the table above. Re-run the notebook; "
                            "if it fails again, call the facilitator.")
     print(f"\n✅ Ready. Your raw files are in {VOLUME_PATH}/<entity>/ and the raw_* tables in {CATALOG}.{SCHEMA}.")
-    print("   Next: Workshop 1 → open Lakeflow Designer (+ New → Visual data prep).")
-    print("         Workshop 2 without Workshop 1 → run setup/01_fast_forward_to_w2.")
+    print("   Next: Workshop 1 (Genie One) → run setup/01_fast_forward: it builds the data products.")
+    print("         Workshop 2 (Designer) → open Lakeflow Designer (+ New → Visual data prep).")
 
 # COMMAND ----------
 
@@ -335,13 +336,13 @@ if MODE == "load":
 # MAGIC ## Teardown (mode = `teardown_w1` or `teardown_all`)
 # MAGIC
 # MAGIC Only **your** objects are touched, even if you are an admin:
-# MAGIC - tables and the model: only inside the widget schema (Workshop 1 outputs and names starting with `energy_`);
+# MAGIC - tables and the model: only inside the widget schema (the data products and names starting with `energy_`);
 # MAGIC - the inference pipeline: only if its name is `energy_retail_classification_pipeline` (or starts with
 # MAGIC   `energy_`), it publishes to this catalog.schema **and** you created it;
 # MAGIC - MLflow: only experiments under `/Users/<you>/` whose name starts with `energy_`, and in them only the runs
 # MAGIC   of this schema: the fast-forward's (tagged with their schema) and the ones registered as a version of this
-# MAGIC   schema's model (your Workshop 1 training). The experiment itself is deleted only when no run is left in it;
-# MAGIC - Workshop 2 (`03_w2_assets`): the metric view and `ref_retention_offers` (tables above), the Genie Agent whose
+# MAGIC   schema's model (your Workshop 2 training). The experiment itself is deleted only when no run is left in it;
+# MAGIC - Workshop 1 (`03_genie_assets`): the metric view and `ref_retention_offers` (tables above), the Genie Agent whose
 # MAGIC   description carries this catalog.schema, and the "Retention cockpit" dashboard in `/Users/<you>/energy_w2/<schema>/`
 # MAGIC   (the folder itself only if it is then empty). A "Retention cockpit…" dashboard you built in the UI and saved
 # MAGIC   elsewhere in your home (up to 3 folders deep) is trashed too, but only if one of its datasets reads this exact
@@ -410,7 +411,7 @@ def teardown_pipelines() -> None:
 
 
 def _schema_model_run_ids() -> set:
-    """Runs registered as a version of this schema's model: the Workshop 1 training (Genie Code) carries no schema tag."""
+    """Runs registered as a version of this schema's model: the Workshop 2 training (Genie Code) carries no schema tag."""
     ids = set()
     try:
         for m in w.registered_models.list(catalog_name=CATALOG, schema_name=SCHEMA):
@@ -449,7 +450,7 @@ def teardown_experiments() -> None:
         for rid in mine:
             rest("POST", "/api/2.0/mlflow/runs/delete", body={"run_id": rid})
         # Any active run left (another schema's, or untagged and not this schema's model) keeps the experiment.
-        # (A "tags.x != 'y'" filter would miss runs without the tag: that deleted a Workshop 1 training once.)
+        # (A "tags.x != 'y'" filter would miss runs without the tag: that deleted a Workshop 2 training once.)
         others = rest("POST", "/api/2.0/mlflow/runs/search", body={"experiment_ids": [eid], "max_results": 1}).get("runs")
         if others:
             print(f"  ✓ experiment {name}: {len(mine)} run(s) of {scope} deleted; kept (other runs are left in it)")
@@ -519,7 +520,7 @@ def reads_this_schema(serialized: str) -> bool:
 
 
 def teardown_w2_workspace() -> None:
-    """Genie Agent + dashboard built by 03_w2_assets for this schema; never other objects of the folder."""
+    """Genie Agent + dashboard built by 03_genie_assets for this schema; never other objects of the folder."""
     try:
         spaces, token = [], None
         while True:
@@ -591,7 +592,7 @@ if MODE in ("teardown_w1", "teardown_all"):
     if MODE == "teardown_all" and CONFIRM != SCHEMA:
         raise ValueError(f"teardown_all drops the whole schema {CATALOG}.{SCHEMA}. Type '{SCHEMA}' in the 'confirm' "
                          "widget and run again.")
-    print("Workshop 2 agent and dashboard…");  teardown_w2_workspace()
+    print("Workshop 1 agent and dashboard…");  teardown_w2_workspace()
     print("Inference pipeline…");  teardown_pipelines()
     print("MLflow experiments…");  teardown_experiments()
     if OWNER is None:
@@ -599,7 +600,7 @@ if MODE in ("teardown_w1", "teardown_all"):
     else:
         print("Model…");            teardown_models()
         if MODE == "teardown_w1":
-            print("Workshop 1 tables…"); teardown_tables()
+            print("Data products (tables)…"); teardown_tables()
             print(f"\n✅ teardown_w1 done. Kept: schema, volume {VOLUME}, raw files and raw_* tables.")
         else:
             spark.sql(f"DROP SCHEMA IF EXISTS {FQ_SCHEMA} CASCADE")
