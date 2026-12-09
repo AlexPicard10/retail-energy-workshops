@@ -54,6 +54,10 @@ step 0 would no longer be cold.
       skips snippets of other schemas, but still lists them).
 - [ ] Grant attendees `SELECT` on your demo schema only **after step 0**: snippets learned on it reach anyone who can
       read it.
+- [ ] **Check the cold baseline with a different person** (a colleague's non-admin login, or the test SP once it has a
+      Genie budget override), on a fresh schema. An RBAC role is not enough: rehearsing as `role-…` (2026-12-09),
+      Genie One still showed 20 snippets learned from *your* query history (source "Query history", author = you),
+      even on a schema dropped days before. Snippets cannot be deleted.
 - [ ] Prepare your **demo schema with its agent at least 20 minutes before step 5** (`setup/03_genie_assets`, **Build up
       to step** = `3 · agent`, or `all` for the dashboard too), so you can show the delegation on the projector even if
       attendees' agents are still being indexed.
