@@ -500,7 +500,8 @@ display(spark.sql(f"""
 # COMMAND ----------
 
 _out = dbutils.notebook.run("./02_validate_contract", 1800,
-                            {"catalog": CATALOG, "schema": SCHEMA, "fail_on_error": "false"})
+                            {"catalog": CATALOG, "schema": SCHEMA, "fail_on_error": "false",
+                             "retention_list": "no"})  # no at-risk query before Workshop 1 step 0 (cold baseline)
 CONTRACT = json.loads(_out)
 display(spark.createDataFrame(CONTRACT["checks"], "tier STRING, object STRING, check STRING, status STRING, detail STRING"))
 print(CONTRACT["summary"])

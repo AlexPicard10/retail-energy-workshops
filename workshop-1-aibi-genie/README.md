@@ -78,8 +78,10 @@ After each ask, tick the scorecard in the App:
 | offer | each at-risk customer gets the offer of their segment from `ref_retention_offers` (Peak Heavy → *Offre Heures Creuses Plus*, PLAN-06) |
 | delegated | from step 5: the steps of the answer show a call to your Retention Analyst agent |
 
-Your truth is the at-risk query (the Workshop 2 graduation query) on your own schema. `setup/02_validate_contract`
-prints it in its ℹ️ rows, or run it yourself:
+The truth is the same for everybody, because the fast-forward builds the same data: **88 customers · €305,402 a
+year**. Do **not** run the at-risk query before the step-0 ask: Genie One learns from the queries you run, and would
+answer from your own SQL (the fast-forward's contract check skips its retention list for the same reason). Run it at
+the wrap-up, to check Genie One's final answer on your own tables:
 
 ```sql
 SELECT p.region, COUNT(*) AS at_risk_customers,

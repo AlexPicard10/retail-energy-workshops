@@ -82,7 +82,7 @@ flow needs 6 Genie One questions (steps 0, 1, 2, 5 and 7, and the unseen questio
 questions to the agent in step 3: 8 in all. Ask attendees not to add more: extra questions eat into the Genie budget
 (see §1.1) and leave them stuck before the wrap-up.
 
-## 1.3 The three traps (explain them at step 0)
+## 1.3 The four traps (explain them at step 0)
 
 1. **Memory**: Genie One recalls your past conversations (no off switch). Every re-ask = a **new chat** + the first
    sentence "Start from scratch and do not reuse my earlier conversations…". Otherwise the first answer anchors
@@ -92,6 +92,10 @@ questions to the agent in step 3: 8 in all. Ask attendees not to add more: extra
    ignore the metric view and the agent.
 3. **Index lag**: a new metric view is found after a few minutes, a new Genie Agent after about 15–20 minutes, a
    draft Page within minutes (no lag measured).
+4. **Learned queries**: Genie One's ontology also learns from the SQL people run. Nobody runs the at-risk query before
+   the step-0 ask: the App gives the truth to score against, the fast-forward's contract check skips its retention
+   list (`retention_list = no`), and the at-risk query comes only at the wrap-up. Seen 2026-12-09: after running it,
+   Genie One answered step 0 correctly at once, citing "ontology snippets".
 
 ## 1.4 What to expect at each step (measured with a clean student-like user)
 

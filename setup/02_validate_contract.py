@@ -39,10 +39,14 @@ _default_schema = "energy_" + re.sub(r"[^a-z0-9_]", "_", _login.split("@")[0].lo
 dbutils.widgets.text("catalog", "retail_energy_workshops", "1. Catalog")
 dbutils.widgets.text("schema", _default_schema, "2. Schema")
 dbutils.widgets.dropdown("fail_on_error", "true", ["true", "false"], "3. Fail the run on ❌")
+# The fast-forward (start of Workshop 1) passes "no": running the at-risk rule as the attendee before the cold
+# question of step 0 could teach Genie One the answer (its ontology learns from the queries people run).
+dbutils.widgets.dropdown("retention_list", "yes", ["yes", "no"], "4. Compute the retention list (ℹ️)")
 
 CATALOG = dbutils.widgets.get("catalog").strip()
 SCHEMA = dbutils.widgets.get("schema").strip()
 FAIL_ON_ERROR = dbutils.widgets.get("fail_on_error").strip() == "true"
+RETENTION_LIST = dbutils.widgets.get("retention_list").strip() != "no"
 for _name, _value in (("catalog", CATALOG), ("schema", SCHEMA)):
     if not re.fullmatch(r"[A-Za-z0-9_]+", _value or ""):
         raise ValueError(f"Widget '{_name}' = {_value!r}: use letters, digits and underscores only.")
@@ -374,7 +378,7 @@ if check_table(C, TABLES[C]):
 # COMMAND ----------
 
 # ℹ️ Retention list, computed live (DATA_CONTRACT: adopted (b) ever disputed, (a) latest disputed as variant)
-if all(t in existing for t in (P, M, G, C)):
+if RETENTION_LIST and all(t in existing for t in (P, M, G, C)):
     try:
         base = f"""FROM {q(C)} k JOIN {q(P)} p ON p.customer_id = k.customer_id
                    WHERE k.consumption_profile = 'Peak Heavy' AND p.is_flat_tariff"""

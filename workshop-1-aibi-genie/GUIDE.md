@@ -34,7 +34,7 @@ Ask Genie One "who are our at-risk customers, how much revenue is at stake and w
 
 "At risk", "revenue at stake" and "retention offer" are in no table. Without them Genie One guesses, and every guess is different.
 
-Your job: teach it one asset at a time, and re-ask after each step, until it gives your truth: ≈ 86 customers · ≈ €303,199 a year at stake on the shipped data, the offer per segment, and its sources cited.
+Your job: teach it one asset at a time, and re-ask after each step, until it gives the truth: 88 customers · €305,402 a year at stake, the offer per segment, and its sources cited.
 
 ### What you will build
 
@@ -67,14 +67,14 @@ Then score the answer:
 | Criterion | ≈ target | What counts |
 |---|---|---|
 | Official at-risk definition: Peak Heavy ∧ flat tariff ∧ ever disputed a bill |  | Not churn_risk_score, not target_profile, not "latest message" only. |
-| At-risk customers = your truth | ≈ 86 | Your graduation query (step 0); the shipped data gives the value shown. |
-| Revenue at stake = your truth, from the governed measure | ≈ €303,199 | avg_daily_kwh × 365 × peak rate, summed over the at-risk customers, in € a year. |
+| At-risk customers = the truth | ≈ 88 | The fast-forward data gives the value shown, for everybody; the wrap-up query confirms it on your tables. |
+| Revenue at stake = the truth, from the governed measure | ≈ €305,402 | avg_daily_kwh × 365 × peak rate, summed over the at-risk customers, in € a year. |
 | Offer per segment from ref_retention_offers |  | Peak Heavy → Offre Heures Creuses Plus (PLAN-06). |
 | Delegated to your Genie Agent |  | The steps of the answer show a call to Retention Analyst (ask_genie_space). |
 
 Your scorecard (the app keeps it for you; this table is for paper):
 
-| Step | "At risk" used by Genie One | Customers | Revenue | Official at-risk definition: Peak Heavy ∧ flat tariff ∧ ever disputed a bill | At-risk customers = your truth | Revenue at stake = your truth, from the governed measure | Offer per segment from ref_retention_offers | Delegated to your Genie Agent |
+| Step | "At risk" used by Genie One | Customers | Revenue | Official at-risk definition: Peak Heavy ∧ flat tariff ∧ ever disputed a bill | At-risk customers = the truth | Revenue at stake = the truth, from the governed measure | Offer per segment from ref_retention_offers | Delegated to your Genie Agent |
 |---|---|---|---|---|---|---|---|---|
 | Step 0 · Baseline: ask Genie One cold | | | |   |   |   |   |   |
 | Step 1 · Comments: say what the data means | | | |   |   |   |   |   |
@@ -169,25 +169,7 @@ UNION ALL SELECT 'gold_customer_classifications', COUNT(*) FROM <CATALOG>.<SCHEM
 
 1. In your Git folder open `setup/03_genie_assets`, connect it to **Serverless**, check **Catalog** = `<CATALOG>` and **Schema** = `<SCHEMA>`, keep **Build up to step** = `base` (the default; any later step would build the answers in advance), then **Run all** (about 1–2 minutes). It adds the 3-row table `ref_retention_offers` (what to offer each segment) and resets the comments to purely technical ones, so everybody starts from the same place.
 
-2. Compute the truth once, from your own tables, in the SQL editor (`<WORKSPACE_URL>/sql/editor`): the at-risk query (Workshop 2 ends with it). Write the two numbers down: they are what a perfect answer must say.
-
-   *the retention list: count and revenue at stake:*
-
-   ```sql
-   -- At risk = Peak Heavy AND flat tariff AND at least one interaction classified 'billing dispute'
-   WITH disputers AS (
-     SELECT DISTINCT i.customer_id
-     FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
-     JOIN <CATALOG>.<SCHEMA>.silver_message_topics t ON t.raw_message = i.raw_message
-     WHERE t.topic = 'billing dispute'
-   )
-   SELECT COUNT(*) AS at_risk_customers,
-          ROUND(SUM(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh), 0) AS revenue_at_stake_eur
-   FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
-   JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
-   JOIN disputers d ON d.customer_id = c.customer_id
-   WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff
-   ```
+2. The truth to score against: 88 customers · €305,402 a year on this data (shown on the scorecard). Do **not** run an at-risk query yourself before asking: Genie One learns from the queries you run, and would then answer from your own SQL. You run it at the very end.
 
 3. Open **Genie One** (`<WORKSPACE_URL>/one`) and start a **new chat**: never continue an earlier one. Paste the question with its first sentence ("Start from scratch…"), unchanged.
 
@@ -202,7 +184,7 @@ UNION ALL SELECT 'gold_customer_classifications', COUNT(*) FROM <CATALOG>.<SCHEM
 ### Checkpoints
 
 - [ ] `03_genie_assets` ends with no ❌ (a ⚠️ about certification is expected: students cannot certify).
-- [ ] Your truth: ≈ 86 customers · ≈ €303,199 a year on the shipped data. Your exact numbers: run the graduation SQL above on your schema and write them down.
+- [ ] The truth: 88 customers · €305,402 a year on the fast-forward data, the same for everybody (you check it on your own tables at the end).
 - [ ] Expected from Genie One (measured): an invented definition such as `churn_risk_score ≥ 0.70` (in our test it said ≈ 900 customers and tens of millions of euros): confident, and wrong.
 - [ ] The offer is probably right already: Genie One finds `ref_retention_offers` on its own.
 
@@ -578,7 +560,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 ### Checkpoints
 
-- [ ] The agent answers with your truth (≈ 86 customers · ≈ €303,199 a year on the shipped data) and the offer *Offre Heures Creuses Plus* for Peak Heavy customers.
+- [ ] The agent answers with the truth (88 customers · €305,402 a year) and the offer *Offre Heures Creuses Plus* for Peak Heavy customers.
 - [ ] Its SQL uses `mv_customer_value` (the governed measure) or the example SQL.
 - [ ] Write down the time: Genie One will start using the agent about 15–20 minutes later (step 5).
 
@@ -641,7 +623,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 
 ### Checkpoints
 
-- [ ] The two counters show your truth (≈ 86 customers · ≈ €303,199 a year).
+- [ ] The two counters show the truth (88 customers · €305,402 a year).
 - [ ] Genie Code on the published dashboard answers from the dashboard's data.
 
 ### Troubleshooting
@@ -682,7 +664,7 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
 ### Checkpoints
 
 - [ ] Genie One delegated to your **Retention Analyst** agent.
-- [ ] Expected (measured): your truth (≈ 86 customers · ≈ €303,199 a year), the revenue by region and the offer per segment.
+- [ ] Expected (measured): the truth (88 customers · €305,402 a year), the revenue by region and the offer per segment.
 
 ### Troubleshooting
 
@@ -897,12 +879,33 @@ Open a **new** Genie One chat, paste the preamble + question from [The re-ask ri
    Start from scratch and do not reuse my earlier conversations. Look only at the data and assets of <CATALOG>.<SCHEMA> (tables, metric views, dashboards and Genie agents built on it): Which region has the most money on the table from customers we might lose, and what should the call centre tell them?
    ```
 
-8. **Next: Workshop 2**, in the same schema: you build these data products yourself with Lakeflow Designer and Genie Code. It starts by removing what this workshop built (`setup/00_load_raw_data`, `mode` = `teardown_w1`: the metric view, `ref_retention_offers`, your agent, your "Retention cockpit" dashboard and the fast-forward tables; the raw data stays). Delete your three draft Pages yourself (**More actions → Delete**) when you no longer need them.
+8. Last, check Genie One against your own tables: run the at-risk query in the SQL editor (`<WORKSPACE_URL>/sql/editor`). Only now: run before step 0, it would have taught Genie One the answer (learned knowledge comes from the queries people run too).
+
+   *the retention list: count and revenue at stake:*
+
+   ```sql
+   -- At risk = Peak Heavy AND flat tariff AND at least one interaction classified 'billing dispute'
+   WITH disputers AS (
+     SELECT DISTINCT i.customer_id
+     FROM <CATALOG>.<SCHEMA>.raw_customer_interactions i
+     JOIN <CATALOG>.<SCHEMA>.silver_message_topics t ON t.raw_message = i.raw_message
+     WHERE t.topic = 'billing dispute'
+   )
+   SELECT COUNT(*) AS at_risk_customers,
+          ROUND(SUM(p.avg_daily_kwh * 365 * p.peak_rate_eur_kwh), 0) AS revenue_at_stake_eur
+   FROM <CATALOG>.<SCHEMA>.gold_customer_classifications c
+   JOIN <CATALOG>.<SCHEMA>.gold_customer_energy_profile p ON p.customer_id = c.customer_id
+   JOIN disputers d ON d.customer_id = c.customer_id
+   WHERE c.consumption_profile = 'Peak Heavy' AND c.is_flat_tariff
+   ```
+
+9. **Next: Workshop 2**, in the same schema: you build these data products yourself with Lakeflow Designer and Genie Code. It starts by removing what this workshop built (`setup/00_load_raw_data`, `mode` = `teardown_w1`: the metric view, `ref_retention_offers`, your agent, your "Retention cockpit" dashboard and the fast-forward tables; the raw data stays). Delete your three draft Pages yourself (**More actions → Delete**) when you no longer need them.
 
 ### Checkpoints
 
 - [ ] The unseen question gets the same at-risk definition and the same revenue measure, with citations of your assets.
 - [ ] You can name the home of each kind of knowledge.
+- [ ] The at-risk query on your own tables gives the numbers of Genie One's final answer.
 
 ### Troubleshooting
 
