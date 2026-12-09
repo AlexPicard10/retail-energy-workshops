@@ -116,8 +116,8 @@ are already right (step 5), so the new thing to show is the citation of the Page
 The strongest teaching moment: **without a governed definition, Genie One invents a different "at risk" every
 time** (904 → 3,454 → 6,674 → …). Ask two attendees to read their numbers out loud at step 1 or 2.
 
-Each attendee's truth is the at-risk query on their own schema (step 0 computes it; it is also the Workshop 2
-graduation query). The App shows the estimate
+The truth is the same for everybody (88 · €305,402: the fast-forward builds the same data). The at-risk query
+runs only at the wrap-up (it is also the Workshop 2 graduation query): never before the step-0 ask. The App shows the estimate
 from the shipped data (≈ 86 customers, ≈ €303,199 a year, from the generator's answer key); the measured runs in
 this table, on a reference schema with a real model and AI labels, gave 88 · €305,402. Expect the same range.
 
