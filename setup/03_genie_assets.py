@@ -57,7 +57,21 @@ TIER1 = ["gold_customer_energy_profile", "silver_message_topics", "gold_customer
          "gold_customer_classifications"]
 REF, MV = "ref_retention_offers", "mv_customer_value"
 CERTIFIED = TIER1 + [REF]
-FOLDER = f"/Users/{ME}/energy_w2/{SCHEMA}"            # dashboard + agent live here (your home, one folder per schema)
+def _home_of(me: str) -> str:
+    """Your home folder: /Users/<you>, or /Users/Groups/<role> when you act as an RBAC role (then
+    current_user() is the role's name). Falls back to /Users/<you>."""
+    from databricks.sdk import WorkspaceClient as _WC
+    _client = _WC()
+    for path in (f"/Users/{me}", f"/Users/Groups/{me}"):
+        try:
+            _client.workspace.get_status(path)
+            return path
+        except Exception:
+            continue
+    return f"/Users/{me}"
+
+
+FOLDER = f"{_home_of(ME)}/energy_w2/{SCHEMA}"   # dashboard + agent live here (your home, one folder per schema)
 DASHBOARD = f"Retention cockpit – {LOGIN}"
 AGENT = f"Retention Analyst – {LOGIN}"
 MARKER = f"[energy_w2 {CATALOG}.{SCHEMA}]"           # in the agent description: how teardown finds it

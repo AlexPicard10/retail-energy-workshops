@@ -56,8 +56,23 @@ for _name, _value in (("catalog", CATALOG), ("schema", SCHEMA)):
     if not re.fullmatch(r"[A-Za-z0-9_]+", _value or ""):
         raise ValueError(f"Widget '{_name}' = {_value!r}: use letters, digits and underscores only.")
 
+def _home_of(me: str) -> str:
+    """Your home folder: /Users/<you>, or /Users/Groups/<role> when you act as an RBAC role (then
+    current_user() is the role's name). Falls back to /Users/<you>."""
+    from databricks.sdk import WorkspaceClient as _WC
+    _client = _WC()
+    for path in (f"/Users/{me}", f"/Users/Groups/{me}"):
+        try:
+            _client.workspace.get_status(path)
+            return path
+        except Exception:
+            continue
+    return f"/Users/{me}"
+
+
+HOME = _home_of(ME)
 MODEL_FULL = f"{CATALOG}.{SCHEMA}.consumption_classifier"
-EXPERIMENT_PATH = f"/Users/{ME}/energy_consumption_classifier"
+EXPERIMENT_PATH = f"{HOME}/energy_consumption_classifier"
 RUN_SCOPE_TAG = "workshop_schema"  # 00_load_raw_data teardown deletes only the runs carrying this schema
 
 # Model input (DATA_CONTRACT, decision P-D1): 5 features in this order. weekend_ratio stays in the profile table but

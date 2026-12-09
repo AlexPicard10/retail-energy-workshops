@@ -128,11 +128,26 @@ TIER1_TABLES = [
     "gold_customer_classifications", "gold_retention_list", "gold_anomaly_watchlist",
     "mv_customer_value", "ref_retention_offers",
 ]
-W2_FOLDER = f"/Users/{ME}/energy_w2/{SCHEMA}"            # 03_genie_assets: dashboard + agent of this schema
+def _home_of(me: str) -> str:
+    """Your home folder: /Users/<you>, or /Users/Groups/<role> when you act as an RBAC role (then
+    current_user() is the role's name). Falls back to /Users/<you>."""
+    from databricks.sdk import WorkspaceClient as _WC
+    _client = _WC()
+    for path in (f"/Users/{me}", f"/Users/Groups/{me}"):
+        try:
+            _client.workspace.get_status(path)
+            return path
+        except Exception:
+            continue
+    return f"/Users/{me}"
+
+
+HOME = _home_of(ME)
+W2_FOLDER = f"{HOME}/energy_w2/{SCHEMA}"                 # 03_genie_assets: dashboard + agent of this schema
 W2_MARKER = f"[energy_w2 {CATALOG}.{SCHEMA}]"            # 03_genie_assets: in the agent description
 MODEL_NAME = "consumption_classifier"
 PIPELINE_NAME = "energy_retail_classification_pipeline"
-EXPERIMENT_PATH = f"/Users/{ME}/energy_consumption_classifier"
+EXPERIMENT_PATH = f"{HOME}/energy_consumption_classifier"
 RUN_SCOPE_TAG = "workshop_schema"  # set by 01_fast_forward on its MLflow runs: "<catalog>.<schema>"
 
 
@@ -427,15 +442,15 @@ def teardown_experiments() -> None:
     model_runs = _schema_model_run_ids()
     try:
         exps = paged("POST", "/api/2.0/mlflow/experiments/search", "experiments",
-                     {"filter": f"name LIKE '/Users/{ME}/energy_%'", "max_results": 1000})
+                     {"filter": f"name LIKE '{HOME}/energy_%'", "max_results": 1000})
     except Exception as e:
         print(f"  ⚠️ experiments: {e}")
         return
     if not exps:
-        print(f"  · no experiment /Users/{ME}/energy_…")
+        print(f"  · no experiment {HOME}/energy_…")
     for ex in exps:
         name, eid = ex.get("name") or "", ex["experiment_id"]
-        if not (name.startswith(f"/Users/{ME}/") and _scoped_name(os.path.basename(name))):
+        if not (name.startswith(f"{HOME}/") and _scoped_name(os.path.basename(name))):
             continue
         tagged = paged("POST", "/api/2.0/mlflow/runs/search", "runs",
                        {"experiment_ids": [eid], "filter": f"tags.{RUN_SCOPE_TAG} = '{scope}'", "max_results": 1000})
@@ -483,7 +498,7 @@ def teardown_models() -> None:
 
 def home_dashboards(max_depth: int = 3) -> list:
     """DASHBOARD objects under /Users/<me>/, down to max_depth folder levels (Trash folders skipped)."""
-    found, level = [], [f"/Users/{ME}"]
+    found, level = [], [HOME]
     for _ in range(max_depth):
         nxt = []
         for folder in level:
